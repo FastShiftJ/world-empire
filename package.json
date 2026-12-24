@@ -1,0 +1,26 @@
+{
+  "name": "world-empire",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "sh test/run.sh",
+    "map": "node tools/build-map.mjs",
+    "start": "python3 -m http.server 8080"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "d3-geo": "^3.1.2",
+    "d3-geo-projection": "^4.0.1",
+    "esbuild": "^0.28.2",
+    "topojson-client": "^3.1.0",
+    "topojson-simplify": "^3.0.3",
+    "world-atlas": "^2.0.2"
+  },
+  "type": "module",
+  "private": true
+}
