@@ -1,5 +1,6 @@
 /** SVG charts with crosshair tooltips and a table view. Colours were checked for colour-blind separation on the panel surface. */
 import { esc, clamp } from '../core/util.js';
+import { H, T as text } from '../i18n/index.js';
 export const SERIES = ['#e76624', '#338ced', '#d28e05', '#9887ef', '#00a888'];
 export const ENERGY = { fossil: ['Fossil fuels', '#8a8f96'], nuclear: ['Nuclear', '#9887ef'], hydro: ['Hydro', '#338ced'], wind: ['Wind', '#00a888'], solar: ['Solar', '#d28e05'], imp: ['Imports', '#e76624'] };
 const specs = new Map();
@@ -22,9 +23,9 @@ export function hydrate(root) {
 export function toggleTable(id, button) {
   const fig = document.getElementById(id), t = fig.querySelector('.ctable'), p = fig.querySelector('.plot'), s = specs.get(id);
   const show = t.hidden;
-  if (show) t.innerHTML = `<table><thead><tr><th>Quarter</th>${s.series.map((x) => `<th>${esc(x.name)}</th>`).join('')}</tr></thead><tbody>${s.x.map((l, i) => `<tr><td>${esc(l)}</td>${s.series.map((x) => `<td>${s.f(x.v[i])}</td>`).join('')}</tr>`).reverse().join('')}</tbody></table>`;
+  if (show) t.innerHTML = H(`<table><thead><tr><th>Quarter</th>${s.series.map((x) => `<th>${esc(x.name)}</th>`).join('')}</tr></thead><tbody>${s.x.map((l, i) => `<tr><td>${esc(l)}</td>${s.series.map((x) => `<td>${s.f(x.v[i])}</td>`).join('')}</tr>`).reverse().join('')}</tbody></table>`);
   t.hidden = !show; p.hidden = show;
-  button.setAttribute('aria-pressed', show); button.textContent = show ? 'Chart' : 'Table';
+  button.setAttribute('aria-pressed', show); button.textContent = text(show ? 'Chart' : 'Table');
   if (!show) draw(p);
 }
 function ticks(lo, hi, k = 4) {
@@ -43,7 +44,7 @@ function layout(el) {
   if (hi - lo < 1e-9) { hi += Math.abs(hi) * 0.1 || 1; lo -= s.zero ? 0 : Math.abs(lo) * 0.1 || 1; }
   const pad = (hi - lo) * 0.08; hi += pad; if (!(s.zero || s.stack || s.bars) || lo < 0) lo -= pad;
   const T = ticks(lo, hi);
-  const ml = 14 + Math.max(...T.map((t) => s.f(t).length)) * 7.1, mr = 14, mt = 10, mb = 24;
+  const ml = 14 + Math.max(...T.map((t) => text(s.f(t)).length)) * 7.1, mr = 14, mt = 10, mb = 24;
   const m = s.x.length, bw = (w - ml - mr) / Math.max(1, m);
   const X = s.bars ? (i) => ml + bw * (i + 0.5) : (i) => (m < 2 ? (ml + w - mr) / 2 : ml + ((w - ml - mr) * i) / (m - 1));
   const Y = (v) => mt + (h - mt - mb) * (1 - (v - lo) / (hi - lo));
@@ -78,7 +79,7 @@ function draw(el) {
       g += `<circle cx="${X(m - 1)}" cy="${Y(r.v[m - 1])}" r="4" fill="${r.color}" stroke="var(--panel-solid)" stroke-width="2"/>`;
     });
   }
-  el.innerHTML = `<svg width="${w}" height="${h}" role="img" aria-label="${esc(s.title)}">${g}<line class="cross" y1="${L.mt}" y2="${h - mb}" x1="-9" x2="-9"/></svg><div class="tip" hidden></div>`;
+  el.innerHTML = H(`<svg width="${w}" height="${h}" role="img" aria-label="${esc(s.title)}">${g}<line class="cross" y1="${L.mt}" y2="${h - mb}" x1="-9" x2="-9"/></svg><div class="tip" hidden></div>`);
 }
 function hover(el) {
   const move = (e) => {
@@ -90,7 +91,7 @@ function hover(el) {
     c.setAttribute('x1', X(i)); c.setAttribute('x2', X(i));
     tip.hidden = false;
     const total = s.stack ? `<div><span>Total</span><b>${s.f(s.series.reduce((a, r) => a + r.v[i], 0))}</b></div>` : '';
-    tip.innerHTML = `<strong>${esc(s.x[i])}</strong>${s.series.map((r) => `<div><i style="background:${r.color}"></i><span>${esc(r.name)}</span><b>${s.f(r.v[i])}</b></div>`).join('')}${total}`;
+    tip.innerHTML = H(`<strong>${esc(s.x[i])}</strong>${s.series.map((r) => `<div><i style="background:${r.color}"></i><span>${esc(r.name)}</span><b>${s.f(r.v[i])}</b></div>`).join('')}${total}`);
     const tw = tip.offsetWidth;
     tip.style.left = `${clamp(X(i) + (X(i) > L.w / 2 ? -tw - 12 : 12), 0, L.w - tw)}px`;
   };

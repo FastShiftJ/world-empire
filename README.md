@@ -21,7 +21,8 @@ npm start
 | Command | What it does |
 | --- | --- |
 | `npm run build` | Bundles everything into `dist/world-empire.html` |
-| `npm test` | Plays 18 long campaigns without a browser and checks the rules below |
+| `npm test` | Plays 18 long campaigns without a browser, checks the rules below and that every text has a German translation |
+| `node tools/i18n.mjs` | Lists texts that `src/i18n/de.js` does not translate yet |
 | `npm run map` | Rebuilds the map shapes from Natural Earth data |
 
 ## Where things are
@@ -33,6 +34,10 @@ npm start
 | `src/sim` | The simulation: economy, energy, projects, military, diplomacy, AI, events, the round itself |
 | `src/ui` | Map, charts, dialogs, menu and one file for each group of screens |
 | `src/main.js` | Page layout and the handler for every button |
+
+## Languages
+
+The game starts in German; English is one click away under Einstellungen, "Sprache". The source, the simulation and the saves are in English. `src/i18n/index.js` translates text while it is drawn, using the dictionary in `src/i18n/de.js`, so old saves and running games switch too. When you add or change a text, add it to the dictionary: `npm test` fails if one is missing.
 
 ## Rules the code enforces
 

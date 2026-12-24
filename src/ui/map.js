@@ -1,5 +1,7 @@
 /** Canvas world map: pan, zoom, pinch, labels, thematic modes and animated relation lines. */
+import { T } from '../i18n/index.js';
 import { MAP } from '../data/mapdata.js';
+import { DEF } from '../core/geo.js';
 import { COUNTRIES } from '../data/countries.js';
 import { perHead, clamp, pairKey, money, num } from '../core/util.js';
 import { relation, alliesOf, sharedOrg, sanctions, treatiesOf, alive } from '../sim/relations.js';
@@ -34,7 +36,7 @@ export class WorldMap {
     this.host = host; this.o = o; this.k = 1; this.x = 0; this.y = 0; this.mode = 'political';
     this.layers = { trade: true, alliances: false, conflicts: true, names: true };
     this.base = document.createElement('canvas'); this.over = document.createElement('canvas');
-    this.over.tabIndex = 0; this.over.setAttribute('role', 'application'); this.over.setAttribute('aria-label', 'World map. Arrow keys pan, plus and minus zoom. Use the country search to select by name.');
+    this.over.tabIndex = 0; this.over.setAttribute('role', 'application'); this.over.setAttribute('aria-label', T('World map. Arrow keys pan, plus and minus zoom. Use the country search to select by name.'));
     host.append(this.base, this.over);
     this.ptr = new Map(); this.moved = 0; this.t = 0;
     if (!o.still) this.bind();
@@ -118,7 +120,7 @@ export class WorldMap {
     const W = this.W, o = this.owner(id), c = W.c[o];
     const line = { political: `GDP ${money(c.gdp)}`, blocs: W.orgs.filter((x) => x.members.includes(o)).map((x) => x.id.startsWith('U') ? x.name : x.id).join(', ') || 'No bloc', wealth: `${perHead(gdppc(c))} per person`, military: `Strength ${num(milScore(c), 0)}`, stability: `Stability ${num(c.stability, 0)}`, relations: o === W.player ? 'Your country' : `Relations ${num(relation(W, W.player, o), 0, true)}` }[this.mode];
     this.tip.hidden = false; this.tip.innerHTML = ''; const b = document.createElement('b'), s = document.createElement('span');
-    b.textContent = id === o ? c.name : `${W.c[id].name} (${c.name})`; s.textContent = line; this.tip.append(b, s);
+    b.textContent = id === o ? T(c.name) : `${T(W.c[id].name)} (${T(c.name)})`; s.textContent = T(line); this.tip.append(b, s);
     this.tip.style.transform = `translate(${clamp(p[0] + 14, 0, this.w - 190)}px,${clamp(p[1] + 16, 0, this.h - 56)}px)`;
   }
   set(W, sel) { this.W = W; this.sel = sel; this.dirty = true; this.lines = true; this.cache = null; }
@@ -172,7 +174,7 @@ export class WorldMap {
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.textAlign = 'center'; g.textBaseline = 'middle';
     const list = vis.filter((s) => s.id[0] !== '_' && !(W && W.c[s.id].owner)).sort((a, b) => (b.id === this.sel) - (a.id === this.sel) || (W ? (b.id === W.player) - (a.id === W.player) : 0) || b.a - a.a);
     for (const s of list) {
-      const name = W ? W.c[s.id].name : s.n, main = s.id === this.sel || (W && s.id === W.player);
+      const name = T(W ? W.c[s.id].name : DEF[s.id]?.name ?? s.n), main = s.id === this.sel || (W && s.id === W.player);
       const room = s.w * k * 0.86;
       let size = clamp(room / name.length * 1.55, 0, 19);
       if (main) size = Math.max(size, 13);

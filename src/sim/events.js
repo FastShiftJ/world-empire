@@ -103,7 +103,7 @@ export function resolveEvent(W, uid, i, api, auto = false) {
   if (idx < 0) return null;
   const ev = W.events[idx], e = EVENTS[ev.key], v = viewEvent(W, ev), opt = e.o[i], c = W.c[W.player];
   W.events.splice(idx, 1);
-  applyFx(W, c, opt[2], { label: v.title.length > 46 ? `${v.title.slice(0, 44)}…` : v.title, subj: ev.subj, subj2: ev.subj2 });
+  applyFx(W, c, opt[2], { label: v.title, subj: ev.subj, subj2: ev.subj2 });
   let msg = null;
   if (opt[3] && SPECIAL[opt[3]]) msg = SPECIAL[opt[3]](W, ev, api) || null;
   if (auto) c.approval = clamp(c.approval - 0.5);

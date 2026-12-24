@@ -1,6 +1,7 @@
 /** Small HTML builders, dialogs and toasts shared by every screen. */
 import { esc, num, pct, clamp } from '../core/util.js';
 import { icon } from './icons.js';
+import { H } from '../i18n/index.js';
 import { MAP_COLOURS } from './map.js';
 
 const attrs = (o = {}) => Object.entries(o).map(([k, v]) => ` data-${k}="${esc(v)}"`).join('');
@@ -57,7 +58,7 @@ function paint(item) {
   const y = item.el.querySelector('.dlg-body')?.scrollTop || 0;
   const f = document.activeElement?.id;
   const box = item.el.querySelector(':scope > .toasts');
-  item.el.innerHTML = `<div class="dlg-in"><header><h2>${v.title}</h2>${item.o.modal ? '' : iconBtn('close', 'Close', 'dlg-close', {})}</header><div class="dlg-body">${v.body}</div>${v.foot ? `<footer>${v.foot}</footer>` : ''}</div>`;
+  item.el.innerHTML = H(`<div class="dlg-in"><header><h2>${v.title}</h2>${item.o.modal ? '' : iconBtn('close', 'Close', 'dlg-close', {})}</header><div class="dlg-body">${v.body}</div>${v.foot ? `<footer>${v.foot}</footer>` : ''}</div>`);
   if (box) item.el.append(box); // a message must survive the repaint it caused
   item.el.querySelector('.dlg-body').scrollTop = y;
   if (f) item.el.querySelector(`#${CSS.escape(f)}`)?.focus({ preventScroll: true });
@@ -96,7 +97,7 @@ export function toast(msg, ok = true) {
   if (!box) { box = document.createElement('div'); box.className = 'toasts'; box.setAttribute('role', 'status'); host.append(box); }
   const t = document.createElement('div');
   t.className = `toast ${ok ? 'ok' : 'no'}`;
-  t.innerHTML = `${icon(ok ? 'check' : 'alert', 18)}<span>${esc(msg)}</span>`;
+  t.innerHTML = H(`${icon(ok ? 'check' : 'alert', 18)}<span>${esc(msg)}</span>`);
   box.append(t);
   while (box.children.length > (innerWidth < 641 ? 1 : 3)) box.firstChild.remove();
   setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, 5200);

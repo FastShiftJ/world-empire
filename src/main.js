@@ -21,6 +21,8 @@ import { TREATIES } from './sim/diplomacy.js';
 import { unemployment } from './sim/economy.js';
 import { rankOf } from './sim/score.js';
 import * as store from './core/save.js';
+import { DEF } from './core/geo.js';
+import { H, T, setLang, nameHas, keepName, missing } from './i18n/index.js';
 
 const app = document.getElementById('app');
 const $ = (s, r = document) => r.querySelector(s);
@@ -29,6 +31,8 @@ const VIEWS = { dashboard: manage.dashboard, economy: manage.economy, industry: 
 let bgMap = null, timer = 0, busy = false;
 
 /* ================= rendering ================= */
+/** Everything is translated while it is drawn, so a change of language only needs a redraw. */
+function applyLang() { setLang(S.settings.lang); for (const m of [S.map, S.setupMap, bgMap]) if (m) m.dirty = true; }
 function render() {
   document.documentElement.style.setProperty('--scale', S.settings.scale / 100);
   document.documentElement.classList.toggle('still', !S.settings.motion);
@@ -39,7 +43,7 @@ function renderMenu() {
   dropGameMap();
   if (S.screen === 'new') {
     bgMap?.destroy(); bgMap = null;
-    keepUI(() => { app.innerHTML = newGame(); });
+    keepUI(() => { keepName(setup.name.trim()); app.innerHTML = H(newGame()); });
     const m = new WorldMap($('#newmap'), { onPick: (id) => { if (id) pickSetup(id, false); } });
     m.sel = setup.id; m.motion = S.settings.motion; S.setupMap = m;
     if (S.setupView) { Object.assign(m, S.setupView); m.limit(); m.dirty = true; } else m.focus(setup.id, 0.5);
@@ -52,7 +56,7 @@ function renderMenu() {
     bgMap = new WorldMap($('.menubg'), { still: true, nolabels: true, zoom: wide ? 1.25 : 2.6, dx: wide ? 0.17 : 0.1, dy: 0.04, demo: ['USA|DEU', 'USA|CHN', 'CHN|DEU', 'BRA|CHN', 'ZAF|GBR', 'IND|ARE', 'JPN|AUS', 'NGA|BRA', 'EGY|IND', 'KOR|USA'].map((p) => { const [a, b] = p.split('|'); return { a, b, t: 'trade', w: 2.4 }; }) });
   }
   bgMap.motion = S.settings.motion; bgMap.lines = true;
-  keepUI(() => { $('#menu').innerHTML = menu(); });
+  keepUI(() => { $('#menu').innerHTML = H(menu()); });
 }
 /** Replaces markup without losing scroll position or keyboard focus. */
 function keepUI(fn) {
@@ -68,27 +72,28 @@ function keepUI(fn) {
 function dropGameMap() { S.map?.destroy(); S.map = null; }
 
 function renderGame() {
+  keepName(me().name);
   bgMap?.destroy(); bgMap = null;
   if (!$('.game', app)) {
     dropGameMap();
-    app.innerHTML = `<div class="game"><header class="top" id="top"></header><nav class="left" id="left" aria-label="Screens"></nav><main id="main"><div class="mapwrap" id="mapwrap"><div class="map" id="map"></div><div id="maptools"></div><aside class="cpanel panel" id="cpanel" hidden></aside></div><div class="view" id="view" data-scroll="view" tabindex="-1"></div></main><aside class="right" id="right" data-scroll="right" aria-label="Events, alerts and projects"></aside><footer class="bottom" id="bottom"></footer></div>`;
+    app.innerHTML = H(`<div class="game"><header class="top" id="top"></header><nav class="left" id="left" aria-label="Screens"></nav><main id="main"><div class="mapwrap" id="mapwrap"><div class="map" id="map"></div><div id="maptools"></div><aside class="cpanel panel" id="cpanel" hidden></aside></div><div class="view" id="view" data-scroll="view" tabindex="-1"></div></main><aside class="right" id="right" data-scroll="right" aria-label="Events, alerts and projects"></aside><footer class="bottom" id="bottom"></footer></div>`);
     S.map = new WorldMap($('#map'), { onPick: (id) => { S.sel = id === S.sel ? null : id; render(); } });
     S.map.mode = S.mode; S.map.focus(S.W.player, 0.45);
   }
   keepUI(() => {
-    $('#top').innerHTML = topBar(); $('#left').innerHTML = leftBar(); $('#right').innerHTML = rightBar(); $('#bottom').innerHTML = bottomBar();
+    $('#top').innerHTML = H(topBar()); $('#left').innerHTML = H(leftBar()); $('#right').innerHTML = H(rightBar()); $('#bottom').innerHTML = H(bottomBar());
     const onMap = S.view === 'map';
     $('#mapwrap').hidden = !onMap; $('#view').hidden = onMap;
     $('.game').classList.toggle('drawer', S.drawer);
     if (onMap) {
-      $('#maptools').innerHTML = mapTools();
+      $('#maptools').innerHTML = H(mapTools());
       const p = $('#cpanel'); p.hidden = !S.sel;
-      if (S.sel) p.innerHTML = world.countryPanel(S.sel);
+      if (S.sel) p.innerHTML = H(world.countryPanel(S.sel));
       Object.assign(S.map, { motion: S.settings.motion, mode: S.mode, layers: { ...S.layers, names: S.layers.names && S.settings.labels } });
       S.map.set(S.W, S.sel);
     } else {
       const title = NAV.find((x) => x[0] === S.view)[1];
-      $('#view').innerHTML = `<div class="view-in"><h1>${title}</h1>${VIEWS[S.view]()}</div>`;
+      $('#view').innerHTML = H(`<div class="view-in"><h1>${title}</h1>${VIEWS[S.view]()}</div>`);
     }
   });
   hydrate($('#view'));
@@ -125,10 +130,11 @@ function mapTools() {
   <div class="mt-zoom">${iconBtn('plus', 'Zoom in', 'zoom', { v: 1.5 })}${iconBtn('minus', 'Zoom out', 'zoom', { v: 0.667 })}${iconBtn('home', 'Show my country', 'focus', { id: W.player })}${iconBtn('globe', 'Show the whole world', 'worldview', {})}</div>
   <div class="mt-legend panel"><div class="legend">${legend}</div><div class="legend">${lines}</div></div>`;
 }
+const starts = (id, q) => T(S.W.c[id].name).toLowerCase().startsWith(q);
 function mapResults() {
   const q = (S.mapq || '').trim().toLowerCase();
   if (!q) return '';
-  const l = alive(S.W).filter((x) => S.W.c[x].name.toLowerCase().includes(q)).sort((a, b) => S.W.c[a].name.toLowerCase().indexOf(q) - S.W.c[b].name.toLowerCase().indexOf(q) || S.W.c[b].gdp - S.W.c[a].gdp).slice(0, 7);
+  const l = alive(S.W).filter((x) => nameHas(S.W.c[x].name, q)).sort((a, b) => starts(b, q) - starts(a, q) || S.W.c[b].gdp - S.W.c[a].gdp).slice(0, 7);
   return l.length ? `<div class="res">${l.map((x) => `<button type="button" data-act="find" data-id="${x}">${flag(S.W, x)}<span>${esc(S.W.c[x].name)}</span></button>`).join('')}</div>` : empty('No country matches.');
 }
 
@@ -255,8 +261,9 @@ const ACT = {
   'code-make': async () => { S.code = await store.encode(S.W); repaintDialogs(); $('.code').open = true; toast('Code created. Copy it somewhere safe.'); },
   'code-copy': async () => { const t = $('#save-code'); if (!t.value) { toast('Create a code first.', false); return; } try { await navigator.clipboard.writeText(t.value); toast('Copied.'); } catch { t.focus(); t.select(); toast('Select the text and copy it with your keyboard.', false); } },
   'code-load': async () => { try { enter(await store.decode($('#save-code').value)); toast('Game loaded from code.'); } catch { toast('This code is incomplete or damaged.', false); } },
+  lang: (d) => { S.settings.lang = d.v; store.saveSettings(S.settings); applyLang(); render(); },
   scale: (d) => { S.settings.scale = +d.v; store.saveSettings(S.settings); render(); },
-  wipe: () => confirmBox('Delete all data?', 'Every save, setting and career record in this browser will be removed.', 'Delete everything', () => { store.wipe(); S.settings = store.loadSettings(); toast('All data deleted.'); render(); }),
+  wipe: () => confirmBox('Delete all data?', 'Every save, setting and career record in this browser will be removed.', 'Delete everything', () => { store.wipe(); S.settings = store.loadSettings(); applyLang(); toast('All data deleted.'); render(); }),
   'dlg-close': () => closeDialog(),
   'dlg-ok': () => topDialog()?.ok?.(),
 };
@@ -264,14 +271,14 @@ function keepSetup() { if (S.setupMap) { S.setupView = { k: S.setupMap.k, x: S.s
 
 /** Live input: updates numbers while dragging, without rebuilding the page. */
 const INPUT = {
-  policy: (d, v) => { const c = S.W; A.setPolicy(c, d.kind, d.key, v, 999); const b = $('#budget'); if (b) b.innerHTML = manage.budgetBox(); },
-  neg: (d, v) => { S.neg[d.key] = v; const ev = S.W.events.find((e) => e.uid === S.neg.uid); $('#negview').innerHTML = D.negView(investorView(S.W, me(), ev.data.deal, S.neg)); },
-  loan: (d, v) => { S.loan[d.key] = v; $('#loanview').innerHTML = D.loanView(); },
-  pow: (d, v) => { S.pow[d.key] = v; $('#powview').innerHTML = D.powView(); },
-  q: (d, v, el) => { S.q = el.value; $('#clist').innerHTML = world.countryList('dip', undefined, S.tab.dipsort || 'rel'); },
-  'map-q': (d, v, el) => { S.mapq = el.value; $('#mapres').innerHTML = mapResults(); },
-  'setup-q': (d, v, el) => { setup.q = el.value; $('#newlist').innerHTML = newList(); },
-  'setup-name': (d, v, el) => { setup.name = el.value; const s = $('.ng-form .big span'); if (s) s.textContent = `Lead ${setup.name.trim() || $('.ng-form h2').textContent}`; },
+  policy: (d, v) => { const c = S.W; A.setPolicy(c, d.kind, d.key, v, 999); const b = $('#budget'); if (b) b.innerHTML = H(manage.budgetBox()); },
+  neg: (d, v) => { S.neg[d.key] = v; const ev = S.W.events.find((e) => e.uid === S.neg.uid); $('#negview').innerHTML = H(D.negView(investorView(S.W, me(), ev.data.deal, S.neg))); },
+  loan: (d, v) => { S.loan[d.key] = v; $('#loanview').innerHTML = H(D.loanView()); },
+  pow: (d, v) => { S.pow[d.key] = v; $('#powview').innerHTML = H(D.powView()); },
+  q: (d, v, el) => { S.q = el.value; $('#clist').innerHTML = H(world.countryList('dip', undefined, S.tab.dipsort || 'rel')); },
+  'map-q': (d, v, el) => { S.mapq = el.value; $('#mapres').innerHTML = H(mapResults()); },
+  'setup-q': (d, v, el) => { setup.q = el.value; $('#newlist').innerHTML = H(newList()); },
+  'setup-name': (d, v, el) => { setup.name = el.value; keepName(setup.name.trim()); const s = $('.ng-form .big span'); if (s) s.textContent = T(`Lead ${setup.name.trim() || DEF[setup.id].name}`); },
   'save-name': (d, v, el) => { S.saveName = el.value; },
 };
 const CHANGE = {
@@ -285,7 +292,7 @@ const CHANGE = {
 };
 const guard = (fn) => { try { const r = fn(); r?.catch?.((e) => { console.error(e); toast('That did not work. Please try again.', false); }); } catch (e) { console.error(e); toast('That did not work. Please try again.', false); } };
 document.addEventListener('click', (e) => { const el = e.target.closest('[data-act]'); if (el && !el.disabled) guard(() => ACT[el.dataset.act]?.(el.dataset, el)); });
-document.addEventListener('input', (e) => { const el = e.target.closest('[data-in]'); if (!el) return; const d = el.dataset; if (el.type === 'range') { const o = document.getElementById(`${el.id}-o`); if (o) o.textContent = num(+el.value, +d.d) + d.unit; } guard(() => INPUT[d.in]?.(d, +el.value, el)); });
+document.addEventListener('input', (e) => { const el = e.target.closest('[data-in]'); if (!el) return; const d = el.dataset; if (el.type === 'range') { const o = document.getElementById(`${el.id}-o`); if (o) o.textContent = T(num(+el.value, +d.d) + d.unit); } guard(() => INPUT[d.in]?.(d, +el.value, el)); });
 document.addEventListener('change', (e) => { const el = e.target.closest('[data-ch]'); if (el) guard(() => CHANGE[el.dataset.ch]?.(el.dataset, el)); else if (e.target.type === 'range' && S.screen === 'game') guard(render); });
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || S.screen !== 'game') return;
@@ -301,10 +308,11 @@ window.addEventListener('error', (e) => { console.error(e.error || e.message); }
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => (S.W && S.screen === 'game' ? { game: store.strip(S.W), view: S.view } : {}));
 function boot(data) {
+  applyLang();
   if (data?.game) { try { enter(JSON.parse(data.game)); S.view = data.view || 'map'; render(); return; } catch (e) { console.error(e); } }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches && !store.loadSettings().touched) S.settings.motion = false;
   render();
   document.fonts?.ready.then(() => { for (const m of [bgMap, S.map, S.setupMap]) if (m) m.dirty = true; });
 }
 if (hot?.ready) hot.ready(boot); else boot(hot?.data);
-if (location.hash === '#debug') window.WE = { S, render, ACT, clamp, meter };
+if (location.hash === '#debug') window.WE = { S, missing, T, render, ACT, clamp, meter };

@@ -44,7 +44,7 @@ export async function save(W, meta, slot, name) {
 export async function load(slot) { const d = get(`save.${slot}`); if (!d) throw new Error('This save no longer exists.'); return decode(d); }
 export function removeSave(slot) { del(`save.${slot}`); set('index', JSON.stringify(json('index', []).filter((x) => x.slot !== slot))); }
 
-export const DEFAULTS = { autosave: true, report: true, motion: true, scale: 100, pauseOnDecision: true, labels: true, confirm: true };
+export const DEFAULTS = { lang: 'de', autosave: true, report: true, motion: true, scale: 100, pauseOnDecision: true, labels: true, confirm: true };
 export const loadSettings = () => ({ ...DEFAULTS, ...json('settings', {}) });
 export const saveSettings = (s) => { try { set('settings', JSON.stringify(s)); } catch { /* not critical */ } };
 export const career = () => json('career', []);

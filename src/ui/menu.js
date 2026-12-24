@@ -1,4 +1,5 @@
 /** Main menu and new-game setup. */
+import { nameHas } from '../i18n/index.js';
 import { S } from './state.js';
 import { btn, stat, seg, flag, esc, empty } from './kit.js';
 import { saveList, settingsBody, careerBody } from './dialogs.js';
@@ -25,7 +26,7 @@ const about = `<div class="prose"><p>World Empire is a turn-based strategy game 
 
 export function newList() {
   const q = setup.q.trim().toLowerCase();
-  const l = COUNTRIES.filter((c) => (!setup.region || c.region === setup.region) && (!q || c.name.toLowerCase().includes(q))).sort((a, b) => b.gdp - a.gdp);
+  const l = COUNTRIES.filter((c) => (!setup.region || c.region === setup.region) && (!q || nameHas(c.name, q))).sort((a, b) => b.gdp - a.gdp);
   return l.length ? l.map((c) => `<button type="button" data-act="setup-pick" data-id="${c.id}" aria-pressed="${setup.id === c.id}">${flag(null, c.id)}<span>${esc(c.name)}<small>${money(c.gdp)}, ${people(c.pop)}</small></span></button>`).join('') : empty('No country matches.');
 }
 export function newGame() {

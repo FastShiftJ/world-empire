@@ -1,4 +1,5 @@
 /** Outward-looking screens: country panel, diplomacy, military, statistics, reports. */
+import { nameHas } from '../../i18n/index.js';
 import { S, me } from '../state.js';
 import { btn, iconBtn, stat, meter, level, factors, slider, panel, empty, seg, flag, cname, delta, gauge, impactList, esc } from '../kit.js';
 import { hbars, spark, SERIES } from '../charts.js';
@@ -51,7 +52,7 @@ export function treatyRows(list) {
 export function countryList(act, f = () => true, sort = 'rel') {
   const W = S.W, P = W.player, q = S.q.trim().toLowerCase();
   const val = { rel: (x) => relation(W, P, x), gdp: (x) => W.c[x].gdp, near: (x) => -dist(P, x) }[sort];
-  const l = alive(W).filter((x) => x !== P && f(x) && (!q || W.c[x].name.toLowerCase().includes(q))).sort((a, b) => val(b) - val(a));
+  const l = alive(W).filter((x) => x !== P && f(x) && (!q || nameHas(W.c[x].name, q))).sort((a, b) => val(b) - val(a));
   return l.length ? `<div class="clist">${l.map((x) => { const r = relation(W, P, x); return `<button type="button" data-act="${act}" data-id="${x}" aria-pressed="${S.sel === x}">${flag(W, x)}<span>${esc(W.c[x].name)}<small>${warBetween(W, P, x) ? 'At war' : isAlly(W, P, x) ? 'Ally' : sanctions(W, P, x) || sanctions(W, x, P) ? 'Sanctions' : relWord(r)}</small></span>${gauge(r)}<b>${num(r, 0, true)}</b></button>`; }).join('')}</div>` : empty('No country matches.');
 }
 export function diplomacy() {
