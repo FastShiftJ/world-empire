@@ -38,6 +38,7 @@ export const MODES = {
 const shapes = Object.entries(MAP.shapes).map(([id, s]) => ({ id, ...s, path: s.d ? new Path2D(s.d) : null }));
 const byId = Object.fromEntries(shapes.map((s) => [s.id, s]));
 const COARSE = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+const REST = COARSE ? 180 : 110; // ms without movement before the map is drawn sharply again
 const EDGE = 0.18; // the base picture is drawn larger than the window, so it can be moved without redrawing
 const spherePath = new Path2D(MAP.sphere), gratPath = new Path2D(MAP.graticule);
 
@@ -133,7 +134,7 @@ export class WorldMap {
         const id = this.at(...p); this.o.onPick?.(id ? this.owner(id) : null, id); return;
       }
       const a = this.trail?.[0], b = this.trail?.[this.trail.length - 1];
-      if (!this.ptr.size && this.motion !== false && a && b && b[0] - a[0] > 10 && performance.now() - b[0] < 60) { const dt = b[0] - a[0], vx = (b[1] - a[1]) / dt, vy = (b[2] - a[2]) / dt; if (Math.hypot(vx, vy) > 0.15) this.kin = { vx: clamp(vx, -4, 4), vy: clamp(vy, -4, 4) }; }
+      if (!this.ptr.size && this.motion !== false && a && b && b[0] - a[0] > 10 && performance.now() - b[0] < 90) { const dt = b[0] - a[0], vx = (b[1] - a[1]) / dt, vy = (b[2] - a[2]) / dt; if (Math.hypot(vx, vy) > 0.15) this.kin = { vx: clamp(vx, -4, 4), vy: clamp(vy, -4, 4) }; }
     };
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
     c.addEventListener('pointerleave', () => { this.hint(null); if (this.hover) { this.hover = null; this.lines = true; } });
@@ -194,9 +195,9 @@ export class WorldMap {
     }
     let redraw = this.dirty || this.moved_;
     if (redraw) {
-      const busy = this.ptr.size || this.anim || this.kin || this.want || now - this.touched < 110;
+      const busy = this.ptr.size || this.anim || this.kin || this.want || now - this.touched < REST;
       if (!this.dirty && busy && (COARSE || this.cost > 5) && this.covers()) { this.place(); this.moved_ = false; this.late = true; } else { this.dirty = this.moved_ = this.late = false; this.drawBase(); }
-    } else if (this.late && now - this.touched > 110 && !this.ptr.size && !this.anim && !this.kin && !this.want) { this.late = false; redraw = true; this.drawBase(); }
+    } else if (this.late && now - this.touched > REST && !this.ptr.size && !this.anim && !this.kin && !this.want) { this.late = false; redraw = true; this.drawBase(); }
     if (redraw || this.lines || (this.motion !== false && now - this.t > 40 && this.moving)) { this.t = now; this.lines = false; this.drawOver(now); }
   }
   /** Is the finished picture still large and sharp enough for the current view? */

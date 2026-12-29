@@ -182,7 +182,7 @@ main { grid-area: main; position: relative; overflow: hidden; background: radial
 .tipbox { display: flex; gap: 9px; padding: 10px 13px; border-radius: 9px; background: rgba(255, 193, 94, .08); font-size: .95rem; } .tipbox .ic { color: #ffc15e; margin-top: 3px; flex: none; }
 .verdict { display: grid; justify-items: center; gap: 4px; padding: 6px 0 18px; text-align: center; } .verdict .stars { gap: 8px; } .verdict .stars .ic { width: 52px; height: 52px; } .verdict .big { font-size: 2.7rem; font-weight: 700; font-stretch: 112%; line-height: 1.1; } .verdict > span:last-child { color: var(--ink2); }
 .end[open] .stars .on { animation: pop .5s backwards cubic-bezier(.2, 1.6, .4, 1); } .stars i:nth-child(1) { animation-delay: .35s !important; } .stars i:nth-child(2) { animation-delay: .65s !important; } .stars i:nth-child(3) { animation-delay: .95s !important; } @keyframes pop { from { opacity: 0; transform: scale(.2) rotate(-40deg); } }
-.toast { pointer-events: auto; cursor: pointer; } .toast.award { border-color: rgba(255, 193, 94, .6); background: linear-gradient(110deg, #3a3021, #262d34 70%); } .toast.award .ic { color: #ffc15e; }
+.toast.award { border-color: rgba(255, 193, 94, .6); background: linear-gradient(110deg, #3a3021, #262d34 70%); } .toast.award .ic { color: #ffc15e; }
 .tb.fresh b { animation: fresh 1.1s ease-out; } @keyframes fresh { 30% { color: var(--accent2); } }
 .next:active:not(:disabled), .btn:active:not(:disabled) { transform: translateY(1px); } .next:hover .ic { transform: translateX(2px); } .next .ic { transition: transform .2s; }
 .ev { animation: rise .3s backwards; } .ev:nth-of-type(2) { animation-delay: .05s; } .ev:nth-of-type(3) { animation-delay: .1s; }
@@ -213,7 +213,7 @@ main { grid-area: main; position: relative; overflow: hidden; background: radial
 @media (max-width: 640px) {
   .top { gap: 6px; padding: 5px 8px; flex-wrap: wrap; } .tb-id { border: 0; flex: 1; padding: 0 4px; } .tb-stats { order: 3; flex-basis: 100%; gap: 0; } .tb { flex: 1; padding: 2px 6px; display: block; } .tb b { font-size: 1.02rem; display: block; line-height: 1.2; } .tb small, .tb span { font-size: .82rem; } .right { top: 96px; }
   .view { padding: 15px 14px 30px; } .panel { padding: 13px; } .stat { flex-basis: 112px; padding: 9px 9px; } .stat b { font-size: 1.12rem; }
-  .bottom { grid-template-columns: auto auto 1fr; gap: 8px; padding: 7px 9px; } .env span { display: none; } .spd select { min-width: 0; width: 120px; } .bb-l { gap: 0; } .next { padding: 5px 12px; }
+  .bottom { grid-template-columns: auto auto 1fr; gap: 8px; padding: 7px 9px; } .env span { display: none; } .spd select { min-width: 0; width: 104px; padding-inline: 9px 22px; background-position: right 7px center; } .settings div.switch { flex-wrap: wrap; gap: 8px 18px; } .bb-l { gap: 0; } .next { padding: 5px 12px; }
   .mt-search { width: auto !important; right: 72px; } .mt-zoom button:nth-child(-n+2) { display: none; } .mt-modes { flex-direction: column; align-items: stretch; top: 72px; } .mt-modes .seg { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .mt-modes .seg button { flex: none; } .layers { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .layers button { flex: none; } .mt-legend { left: 62px; max-width: calc(100% - 74px); }
   .cpanel { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 58%; border-radius: 14px 14px 0 0; animation-name: rise; } .cpanel > header { touch-action: none; padding-top: 17px; position: relative; } .cpanel > header::before { content: ""; position: absolute; top: 7px; left: 50%; width: 38px; height: 4px; margin-left: -19px; border-radius: 4px; background: var(--line2); }
   .verdict .stars .ic { width: 44px; height: 44px; } .dlg-in > footer .btn { flex: 1 1 auto; }
@@ -5511,9 +5511,9 @@ Seychelles|SYC||Victoria|SAF|0.13|2.2|3.5|58|3|1.5|R|1.3|0.4|0||84,0,0,5,11|T
     "Not one step back": "Keinen Schritt zurück",
     "Win a war in which you were attacked.": "Gewinne einen Krieg, in dem du angegriffen wurdest.",
     "From the back row": "Aus der letzten Reihe",
-    "Climb 25 places in the World Power Index.": "Klettere 25 Plätze im Weltmachtindex.",
+    "Climb 25 places in the World Power Index.": "Klettere 25 Plätze im Welt-Machtindex.",
     "World power": "Weltmacht",
-    "Reach rank 1 in the World Power Index. You must not have started there.": "Erreiche Platz 1 im Weltmachtindex. Du darfst dort nicht begonnen haben.",
+    "Reach rank 1 in the World Power Index. You must not have started there.": "Erreiche Platz 1 im Welt-Machtindex. Du darfst dort nicht begonnen haben.",
     "Thirst for knowledge": "Wissensdurst",
     "Complete five research projects in one campaign.": "Schließe fünf Forschungsprojekte in einer Partie ab.",
     "Research nation": "Forschungsnation",
@@ -5673,7 +5673,7 @@ Seychelles|SYC||Victoria|SAF|0.13|2.2|3.5|58|3|1.5|R|1.3|0.4|0||84,0,0,5,11|T
     "Strength at home": "Stärke im eigenen Land",
     "Readiness of others to sign": "Bereitschaft anderer zu Verträgen",
     "Envoys per quarter": "Gesandte pro Quartal",
-    "Covert teams per quarter": "Geheimteams pro Quartal",
+    "Covert teams per quarter": "Agententeams pro Quartal",
     "Structural unemployment {0}": "Strukturelle Arbeitslosigkeit {0}",
     "Inflation {0}": "Inflation {0}",
     "Growth {0}": "Wachstum {0}",
@@ -5685,7 +5685,7 @@ Seychelles|SYC||Victoria|SAF|0.13|2.2|3.5|58|3|1.5|R|1.3|0.4|0||84,0,0,5,11|T
     "Interest on new bonds {0}": "Zinsen neuer Anleihen {0}",
     "Construction time {0}": "Bauzeit {0}",
     "Construction costs {0}": "Baukosten {0}",
-    "Mortality {0} per 1,000": "Sterblichkeit {0} pro 1.000",
+    "Mortality {0} per 1,000": "Sterblichkeit {0} pro 1,000",
     "Output of wind and solar {0}": "Ertrag von Wind und Solar {0}",
     "Wind and solar the grid can take {0}": "Wind und Solar, die das Netz aufnimmt {0}",
     "Fuel use of power stations {0}": "Brennstoffverbrauch der Kraftwerke {0}",
@@ -5695,7 +5695,7 @@ Seychelles|SYC||Victoria|SAF|0.13|2.2|3.5|58|3|1.5|R|1.3|0.4|0||84,0,0,5,11|T
     "Strength at home {0}": "Stärke im eigenen Land {0}",
     "Readiness of others to sign {0}": "Bereitschaft anderer zu Verträgen {0}",
     "Envoys per quarter {0}": "Gesandte pro Quartal {0}",
-    "Covert teams per quarter {0}": "Geheimteams pro Quartal {0}",
+    "Covert teams per quarter {0}": "Agententeams pro Quartal {0}",
     "No doctrine": "Keine Doktrin",
     "The standard game without advantages or drawbacks.": "Das normale Spiel ohne Vor- und Nachteile.",
     "Universities first, the army last.": "Universitäten zuerst, die Armee zuletzt.",
@@ -5871,7 +5871,7 @@ Seychelles|SYC||Victoria|SAF|0.13|2.2|3.5|58|3|1.5|R|1.3|0.4|0||84,0,0,5,11|T
     "points": "Punkte",
     "All goals were met ahead of time. The rounds left over count as a bonus.": "Alle Ziele wurden vorzeitig erreicht. Die übrigen Runden zählen als Bonus.",
     "Without an office there is no result. Try another course.": "Ohne Amt gibt es kein Ergebnis. Versuche einen anderen Kurs.",
-    "Points: up to 1,000 for each goal, plus a bonus for spare time and approval.": "Punkte: bis zu 1.000 pro Ziel, dazu ein Bonus für übrige Zeit und Zustimmung.",
+    "Points: up to 1,000 for each goal, plus a bonus for spare time and approval.": "Punkte: bis zu 1,000 pro Ziel, dazu ein Bonus für übrige Zeit und Zustimmung.",
     "Share your result": "Ergebnis teilen",
     "Copy result": "Ergebnis kopieren",
     "Try again": "Nochmal versuchen",
@@ -6532,6 +6532,7 @@ Seychelles|SYC||Victoria|SAF|0.13|2.2|3.5|58|3|1.5|R|1.3|0.4|0||84,0,0,5,11|T
   var shapes = Object.entries(MAP.shapes).map(([id, s]) => ({ id, ...s, path: s.d ? new Path2D(s.d) : null }));
   var byId = Object.fromEntries(shapes.map((s) => [s.id, s]));
   var COARSE = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
+  var REST = COARSE ? 180 : 110;
   var EDGE = 0.18;
   var spherePath = new Path2D(MAP.sphere);
   var gratPath = new Path2D(MAP.graticule);
@@ -6749,7 +6750,7 @@ Seychelles|SYC||Victoria|SAF|0.13|2.2|3.5|58|3|1.5|R|1.3|0.4|0||84,0,0,5,11|T
           return;
         }
         const a = this.trail?.[0], b = this.trail?.[this.trail.length - 1];
-        if (!this.ptr.size && this.motion !== false && a && b && b[0] - a[0] > 10 && performance.now() - b[0] < 60) {
+        if (!this.ptr.size && this.motion !== false && a && b && b[0] - a[0] > 10 && performance.now() - b[0] < 90) {
           const dt = b[0] - a[0], vx = (b[1] - a[1]) / dt, vy = (b[2] - a[2]) / dt;
           if (Math.hypot(vx, vy) > 0.15) this.kin = { vx: clamp(vx, -4, 4), vy: clamp(vy, -4, 4) };
         }
@@ -6870,7 +6871,7 @@ Seychelles|SYC||Victoria|SAF|0.13|2.2|3.5|58|3|1.5|R|1.3|0.4|0||84,0,0,5,11|T
       }
       let redraw = this.dirty || this.moved_;
       if (redraw) {
-        const busy2 = this.ptr.size || this.anim || this.kin || this.want || now - this.touched < 110;
+        const busy2 = this.ptr.size || this.anim || this.kin || this.want || now - this.touched < REST;
         if (!this.dirty && busy2 && (COARSE || this.cost > 5) && this.covers()) {
           this.place();
           this.moved_ = false;
@@ -6879,7 +6880,7 @@ Seychelles|SYC||Victoria|SAF|0.13|2.2|3.5|58|3|1.5|R|1.3|0.4|0||84,0,0,5,11|T
           this.dirty = this.moved_ = this.late = false;
           this.drawBase();
         }
-      } else if (this.late && now - this.touched > 110 && !this.ptr.size && !this.anim && !this.kin && !this.want) {
+      } else if (this.late && now - this.touched > REST && !this.ptr.size && !this.anim && !this.kin && !this.want) {
         this.late = false;
         redraw = true;
         this.drawBase();
@@ -7216,7 +7217,6 @@ Seychelles|SYC||Victoria|SAF|0.13|2.2|3.5|58|3|1.5|R|1.3|0.4|0||84,0,0,5,11|T
     }
     const t = document.createElement("div");
     t.className = `toast ${ok ? "ok" : "no"}${ic ? " award" : ""}`;
-    t.addEventListener("click", () => t.remove());
     t.innerHTML = H(`${icon(ic || (ok ? "check" : "alert"), 18)}<span>${esc(msg)}</span>`);
     box.append(t);
     while (box.children.length > (innerWidth < 641 ? 2 : 3)) box.firstChild.remove();
@@ -7228,7 +7228,7 @@ Seychelles|SYC||Victoria|SAF|0.13|2.2|3.5|58|3|1.5|R|1.3|0.4|0||84,0,0,5,11|T
 
   // src/ui/charts.js
   var SERIES = ["#e76624", "#338ced", "#d28e05", "#9887ef", "#00a888"];
-  var ENERGY = { fossil: ["Fossil fuels", "#8a8f96"], nuclear: ["Nuclear", "#9887ef"], hydro: ["Hydro", "#338ced"], wind: ["Wind", "#00a888"], solar: ["Solar", "#d28e05"], fusion: ["Fusion", "#e24d8b"], imp: ["Imports", "#e76624"] };
+  var ENERGY = { fossil: ["Fossil fuels", "#8a8f96"], nuclear: ["Nuclear", "#9887ef"], wind: ["Wind", "#00a888"], hydro: ["Hydro", "#338ced"], solar: ["Solar", "#d28e05"], fusion: ["Fusion", "#d9469c"], imp: ["Imports", "#e76624"] };
   var specs = /* @__PURE__ */ new Map();
   var n = 0;
   var ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver((es) => es.forEach((e) => draw(e.target))) : null;

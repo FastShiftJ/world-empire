@@ -97,7 +97,6 @@ export function toast(msg, ok = true, ic = '') {
   if (!box) { box = document.createElement('div'); box.className = 'toasts'; box.setAttribute('role', 'status'); host.append(box); }
   const t = document.createElement('div');
   t.className = `toast ${ok ? 'ok' : 'no'}${ic ? ' award' : ''}`;
-  t.addEventListener('click', () => t.remove());
   t.innerHTML = H(`${icon(ic || (ok ? 'check' : 'alert'), 18)}<span>${esc(msg)}</span>`);
   box.append(t);
   while (box.children.length > (innerWidth < 641 ? 2 : 3)) box.firstChild.remove();
