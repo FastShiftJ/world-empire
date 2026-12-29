@@ -11,6 +11,9 @@ import { decayRelations, alive, warsOf, alliesOf, treatiesOf, relation } from '.
 import { aiAct, reactToPlayer } from './ai.js';
 import { drawEvents, pushEvent, resolveEvent, runQueue } from './events.js';
 import { EVENTS } from '../data/events.js';
+import { stepResearch } from './research.js';
+import { checkScenario } from './scenario.js';
+import { perk, envoyMax } from './perks.js';
 import { rankOf, checkObjectives, objectiveState, powerIndex, totalScore } from './score.js';
 
 export function snapshot(W) {
@@ -22,6 +25,7 @@ export function snapshot(W) {
     en: { ...c.en.out, imp: c.en.imp + c.en.spot }, army: p.army, navy: p.navy, air: p.air, mil: p.total, rank: rankOf(W, c.id), power: powerIndex(W, c.id), exp$: c.trade.exp, imp$: c.trade.imp, priv: (c.gdp * c.privPct) / 400, allies: alliesOf(W, c.id).length, treaties: treatiesOf(W, c.id).length,
   };
 }
+const c0 = (W) => W.c[W.player];
 /** Remembers the settings at the start of the quarter: reforms are limited to a realistic step per round. */
 export function anchorPolicy(W) { const c = W.c[W.player]; W.anchor = { tax: { ...c.tax }, bud: { ...c.bud } }; }
 export const newsFn = (W) => (type, t, d, ids = []) => { W.news.unshift({ r: W.round, type, t, d, ids }); if (W.news.length > 260) W.news.length = 260; };
@@ -72,7 +76,8 @@ export function nextRound(W) {
   for (const id of ids) stepMilitary(W, W.c[id]);
   const warEnds = [];
   for (const w of [...W.wars]) { const mine = w.att[0] === P || w.def[0] === P; const e = stepWar(W, w, news); if (e && mine) warEnds.push(e); }
-  for (const e of warEnds) { if (e.winner !== 'none') W.stats[e.win === P ? 'warsWon' : 'warsLost'] += 1; W.alerts.push({ lvl: e.win === P && e.winner !== 'none' ? 'good' : 'warn', t: 'The war is over', d: e.text, go: 'military' }); }
+  for (const e of warEnds) { if (e.winner !== 'none') { W.stats[e.win === P ? 'warsWon' : 'warsLost'] += 1; if (e.winner === 'def' && e.win === P) W.stats.defended = (W.stats.defended || 0) + 1; } W.alerts.push({ lvl: e.win === P && e.winner !== 'none' ? 'good' : 'warn', t: 'The war is over', d: e.text, go: 'military' }); }
+  stepResearch(W, news);
   // 6. AI governments
   for (const id of alive(W)) if (id !== P) aiAct(W, id, news, push);
   reactToPlayer(W, news);
@@ -92,7 +97,7 @@ export function nextRound(W) {
   alerts(W);
 
   // Ambitions
-  for (const o of checkObjectives(W)) { me.approval = clamp(me.approval + 3); W.alerts.push({ lvl: 'good', t: 'Ambition fulfilled', d: objectiveState(W, o).text, go: 'dashboard' }); }
+  for (const o of checkObjectives(W)) { if (!o.hold) me.approval = clamp(me.approval + 3); W.alerts.push({ lvl: 'good', t: W.scn && !W.scn.end ? 'Goal reached. Now hold it' : 'Ambition fulfilled', d: objectiveState(W, o).text, go: 'dashboard' }); }
 
   // Reconcile and report
   const flow = W.ledger.reduce((s, e) => s + e.amt, 0);
@@ -113,9 +118,12 @@ export function nextRound(W) {
   W.ledger = []; W.privLedger = []; W.openTreasury = closing; me.fl = { rev: 0, exp: 0 };
   if ((W.round - 1) % 4 === 0) for (const id of alive(W)) { const c = W.c[id]; (c.yr ||= []).push(+c.gdp.toPrecision(4)); if (c.yr.length > 60) c.yr.shift(); }
   anchorPolicy(W);
-  W.envoys = 3; W.agents = me.mil.intel > 60 ? 2 : 1;
+  W.envoys = envoyMax(W); W.agents = (me.mil.intel > 60 ? 2 : 1) + perk(me, 'agents');
   W.score = totalScore(W);
+  if (c0(W).balance >= 0) W.stats.surplus = (W.stats.surplus || 0) + 1; else W.stats.surplus = 0;
+  W.stats.peace = warsOf(W, P).length ? 0 : (W.stats.peace || 0) + 1;
   checkEnd(W, news);
+  checkScenario(W);
   return report;
 }
 /** The first quarter starts with matters already on the desk. */
@@ -148,6 +156,7 @@ function alerts(W) {
   if (c.en.shortage > 0.5) add('bad', `Power shortage: ${pct(c.en.shortage)}`, 'Growth and approval fall until supply improves.', 'energy');
   else if (c.en.margin < 4) add('warn', `Thin power reserve: ${pct(c.en.margin, 0)}`, 'Demand is close to maximum output.', 'energy');
   if (c.infl > Math.max(7, c.base.inflAnchor + 3)) add('warn', `Inflation at ${pct(c.infl)}`, 'Consider tighter money or lower spending.', 'economy');
+  if (W.research && !W.research.cur) add('warn', 'Your laboratories have no project', 'Points are saved for up to a year. Choose what to research next.', 'research');
   if (c.treasury < c.gdp * 0.003 && W.autoBonds === false) add('warn', 'Treasury almost empty', `${money(c.treasury)} left. Sell bonds in time to avoid the emergency premium.`, 'economy');
   if (c.approval < 32) add('bad', `Approval at ${pct(c.approval, 0)}`, 'Unrest becomes more likely.', 'population');
   if (c.mil.ratio < 0.85) add('warn', 'Armed forces underfunded', `Budget covers ${pct(c.mil.ratio * 100, 0)} of what the force needs.`, 'military');
@@ -161,6 +170,6 @@ function checkEnd(W, news) {
   if (c.owner) W.over = { won: false, t: `${c.name} has been annexed`, d: `${W.c[c.owner].name} controls your territory. The state no longer exists.` };
   else if ((W.unrest || 0) >= 4) W.over = { won: false, again: 'coup', t: 'Your government has been overthrown', d: 'After a year of near-collapse, the army and the street have chosen someone else.' };
   else if ((W.lostElections || 0) >= 2 && DEMOCRACIES.has(c.gov)) W.over = { won: false, again: 'vote', t: 'You are voted out of office', d: 'After two lost elections, a new government takes over.' };
-  else if (!W.triumph && W.objectives.every((o) => o.done)) { W.triumph = W.round; W.alerts.push({ lvl: 'good', t: 'All national ambitions fulfilled', d: 'Historians will call this an era. You can play on without limit.', go: 'dashboard' }); news('home', `A golden age for ${c.name}`, 'Every national ambition has been met.', [c.id]); }
+  else if (!(W.scn && !W.scn.end) && !W.triumph && W.objectives.length && W.objectives.every((o) => o.done)) { W.triumph = W.round; W.alerts.push({ lvl: 'good', t: 'All national ambitions fulfilled', d: 'Historians will call this an era. You can play on without limit.', go: 'dashboard' }); news('home', `A golden age for ${c.name}`, 'Every national ambition has been met.', [c.id]); }
 }
 export { rand, chance, relation, milScore, makeProtectorate };

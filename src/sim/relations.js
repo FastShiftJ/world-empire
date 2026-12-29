@@ -2,16 +2,17 @@
 import { TENSIONS } from '../data/countries.js';
 import { DEMOCRACIES } from '../data/governments.js';
 import { clamp, pairKey } from '../core/util.js';
-import { DEF, IDS, borders, dist } from '../core/geo.js';
+import { DEF, IDS, INDEX, borders, dist } from '../core/geo.js';
 
 const TENSION = {};
 for (const [k, v] of Object.entries(TENSIONS)) { const [a, b] = k.split('-'); TENSION[pairKey(a, b)] = v; }
-const baseCache = new Map();
+const N = IDS.length, baseCache = new Float64Array(N * N).fill(NaN);
 
 /** Historic starting affinity – deterministic, so it never needs saving. */
 export function baseRel(a, b) {
+  const at = INDEX[a] * N + INDEX[b];
+  if (baseCache[at] === baseCache[at]) return baseCache[at];
   const k = pairKey(a, b);
-  if (baseCache.has(k)) return baseCache.get(k);
   let v;
   if (TENSION[k] !== undefined) v = TENSION[k];
   else {
@@ -25,7 +26,7 @@ export function baseRel(a, b) {
     v += ((IDS.indexOf(a) * 31 + IDS.indexOf(b) * 31) % 13) - 6;
     v = clamp(v, -30, 40);
   }
-  baseCache.set(k, v);
+  baseCache[at] = baseCache[INDEX[b] * N + INDEX[a]] = v;
   return v;
 }
 
@@ -33,7 +34,7 @@ export function relation(W, a, b) {
   if (a === b) return 100;
   const k = pairKey(a, b);
   const r = W.rel[k];
-  let v = baseRel(a, b) + orgBonus(W, a, b);
+  let v = baseRel(a, b) + (look(W).orgs.get(k)?.rel || 0);
   if (r) { v += r.d; for (const m of r.mem) v += m.v; }
   return clamp(v, -100, 100);
 }
@@ -72,7 +73,6 @@ function look(W) {
   index = { W, rev: W.dipRev, src: W.treaties, n: W.treaties.length, orgs, treaties };
   return index;
 }
-const orgBonus = (W, a, b) => look(W).orgs.get(pairKey(a, b))?.rel || 0;
 
 export const treatiesOf = (W, id) => W.treaties.filter((t) => t.a === id || t.b === id);
 export const treatyBetween = (W, a, b, type) => look(W).treaties.get(pairKey(a, b))?.find((t) => t.type === type);
@@ -95,11 +95,13 @@ export const touchDiplomacy = (W) => { W.dipRev = (W.dipRev || 0) + 1; };
 
 /** Trade access multiplier between two countries, from treaties, unions, sanctions, war and goodwill. */
 export function tradeAccess(W, a, b) {
-  if (warBetween(W, a, b)) return 0;
-  let m = look(W).orgs.get(pairKey(a, b))?.access || 1;
-  if (m < 1.55 && treatyBetween(W, a, b, 'trade')) m = 1.55;
-  if (sanctions(W, a, b)) m *= 0.3;
-  if (sanctions(W, b, a)) m *= 0.3;
+  if (W.wars.length && warBetween(W, a, b)) return 0;
+  const k = pairKey(a, b), ix = look(W), l = ix.treaties.get(k);
+  let m = ix.orgs.get(k)?.access || 1;
+  if (l) {
+    if (m < 1.55 && l.some((t) => t.type === 'trade')) m = 1.55;
+    for (const t of l) if (t.type === 'sanction') m *= 0.3;
+  }
   return m * (1 + relation(W, a, b) * 0.0025);
 }
 

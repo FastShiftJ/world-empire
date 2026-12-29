@@ -372,5 +372,43 @@ export const EVENTS = {
       ['Invest in public transport and flats', 'Let everyone benefit.', { cash: -0.18, housing: 1.5, infra: { rail: 1 }, tech: 1, approval: 2 }],
       ['Leave it alone', 'It works without us.', { tech: 0.8, housing: -0.5 }],
     ] },
+
+  /* ---------------- research ---------------- */
+  talent: { cat: 'tech', cool: 18, w: (W) => 0.35 + Object.keys(W.research?.done || {}).length * 0.12, subj: (W) => major(W, (x) => W.c[x].tech > 55), t: '{S} is luring away your best scientists',
+    d: 'Three research groups have offers from {S}: better laboratories, double pay. They will decide within weeks.', def: 2, o: [
+      ['Match the offer', 'Expensive, but the knowledge stays.', { per: [-0.05, 6], science: 14, tech: 0.5 }],
+      ['Propose a joint institute', 'Share the people and the results.', { cash: -0.08, science: 6, rel: { subj: 8 }, note: [['sec', -1, 'They gain insight into your work']] }],
+      ['Let them go', 'Others will take their place in time.', { science: -12, tech: -0.7, conf: [-2, 4] }],
+    ] },
+  copycat: { cat: 'conflict', cool: 22, w: (W) => (W.stats.firsts ? 0.7 : 0), subj: (W, c) => pickWeighted(W, others(W, (x) => relation(W, x, c.id) < 5 && W.c[x].tech > 40), (x) => W.c[x].gdp ** 0.5), t: '{S} copies one of your inventions',
+    d: 'An almost identical product from {S} is on sale abroad. Your companies speak of theft.', def: 1, o: [
+      ['Take them to court', 'A long case with an uncertain end.', { cash: -0.04, rel: { subj: -9 }, conf: [3, 6], later: { q: 5, p: 0.55, s: 1, fx: { cash: 0.25 }, t: 'the court awards damages', cat: 'fin' } }],
+      ['Offer a licence', 'Legalise it and collect fees.', { per: [0.03, 10], rel: { subj: 7 }, trade: [1.5, 8] }],
+      ['Answer with import bans', 'Protect your market at once.', { trade: [-2.5, 6], rel: { subj: -15 }, approval: 2, infl: [0.2, 4] }],
+    ] },
+  patent: { cat: 'invest', cool: 24, w: (W) => (Object.keys(W.research?.done || {}).length > 1 ? 0.7 : 0), t: 'A global group wants to buy your patents',
+    d: 'A corporation offers a large sum for the exclusive rights to a publicly funded discovery.', def: 1, o: [
+      ['Sell the rights', 'Money now, less later.', { cash: 0.35, growth: [-0.25, 10], approval: -2 }],
+      ['Keep them for domestic firms', 'Start-ups build on them.', { growth: [0.25, 8], jobs: 0.06, conf: [2, 6] }],
+      ['Release them to the world', 'Everyone may use the discovery.', { rel: { all: 2.5 }, science: 8, approval: 1, note: [['fin', 0, 'No income from licences']] }],
+    ] },
+  labstrike: { cat: 'social', cool: 26, w: (W, c) => (c.bud.research < c.base.bud.research * 0.9 ? 1.2 : 0.2), t: 'Young researchers block the universities',
+    d: 'Short contracts, long nights and no prospects: laboratories stand still and the best are leaving.', def: 2, o: [
+      ['Create permanent posts', 'Security attracts talent.', { per: [-0.06, 10], science: 10, approval: 1 }],
+      ['Pay for results', 'Bonuses for breakthroughs, nothing for the rest.', { per: [-0.03, 6], science: 5, approval: -1, stab: -1 }],
+      ['Sit it out', 'The protest will run out of steam.', { science: -14, approval: -2, edu: -0.5 }],
+    ] },
+  ethics: { cat: 'tech', cool: 30, w: (W) => (['ai', 'biotech', 'longevity', 'quantum'].some((k) => W.research?.done[k]) ? 1 : 0), t: 'How far may research go?',
+    d: 'A discovery from your laboratories frightens half of the country and fascinates the other half. Parliament expects a line.', def: 1, o: [
+      ['Give science free rein', 'Speed matters more than doubts.', { science: 20, conf: [4, 6], approval: -4, stab: -2 }],
+      ['Set up an ethics council', 'Slower, but widely supported.', { cash: -0.02, science: -4, approval: 2, stab: 2 }],
+      ['Ban the riskiest experiments', 'Safety first.', { science: -15, approval: 3, tech: -0.8, rel: { allies: 1 } }],
+    ] },
+  mission: { cat: 'offer', cool: 28, w: (W, c) => (c.tech > 50 ? 0.6 : 0.1), subj: (W) => major(W, (x) => W.c[x].tech > 60 && relation(W, x, W.player) > 0), t: '{S} invites you to a joint space mission',
+    d: 'A research satellite is to be built together. {S} pays the larger part and expects reliability.', def: 2, o: [
+      ['Join as an equal partner', 'Half of the work, half of the glory.', { per: [-0.07, 8], science: 16, rel: { subj: 9 }, later: { q: 8, p: 0.8, s: 1, fx: { tech: 3, approval: 3, conf: [4, 8] }, t: 'the satellite reaches orbit', cat: 'dev', news: 'The joint satellite has reached orbit' } }],
+      ['Supply instruments only', 'A small share at a small price.', { per: [-0.02, 6], science: 6, rel: { subj: 4 } }],
+      ['Decline politely', 'There are more urgent things on earth.', { rel: { subj: -3 }, approval: 1 }],
+    ] },
 };
 export { unemployment, infraIdx, treatyBetween, sanctions };

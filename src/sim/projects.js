@@ -8,19 +8,24 @@ import { addMod, taxTake, infraIdx } from './economy.js';
 import { LANDLOCKED } from '../core/geo.js';
 import { GOVERNMENTS } from '../data/governments.js';
 import { shiftRel, remember, relation } from './relations.js';
+import { perkMul } from './perks.js';
+import { TECHS } from '../data/research.js';
 
 /** Full quotation for a project: cost, time, jobs and who pays. */
 export function quote(W, c, key, size = 'm', funding = 'public') {
   const p = PROJECTS[key], s = SIZES[size], f = FUNDING[funding];
   let cost, amount = null, unit = '';
   if (p.gw) { amount = capacityFor(c, key, p.share * s.m); cost = amount * p.gw * W.priceIdx; unit = 'GW'; } else if (p.gwh) { amount = batterySize(c, p.share * s.m); cost = amount * p.gwh * W.priceIdx; unit = 'GWh'; } else cost = ((p.cost * c.gdp) / 100) * s.m;
+  cost *= perkMul(c, 'buildCost') * (key === 'nuclear' ? perkMul(c, 'nuclearCost') : 1);
   const reform = GOVERNMENTS[c.gov].reform;
-  let q = Math.max(2, Math.round((p.q * s.t) / reform + (funding === 'private' ? 1 : 0)));
+  const q = Math.max(2, Math.round((p.q * s.t * perkMul(c, 'buildTime')) / reform + (funding === 'private' ? 1 : 0)));
   const state = cost * f.state;
   return { key, size, funding, cost, state, private: cost - state, q, amount, unit, buildJobs: (c.wf * p.build * s.m) / 100, jobs: (c.wf * p.jobs * s.m) / 100, scale: s.m, share: (p.share || 0) * s.m };
 }
 export function blocker(W, c, key, funding) {
   const p = PROJECTS[key];
+  if (p.tech && !W.research?.done[p.tech]) return `Needs research: ${TECHS[p.tech].name}.`;
+  if (p.once && (W.built?.[key] || c.projects.some((x) => x.key === key))) return 'This landmark exists only once.';
   if (p.coast && LANDLOCKED.has(c.id)) return 'Needs access to the sea.';
   if (!p.fund.includes(funding)) return 'This funding model is not available for this project.';
   if (c.projects.length >= 12) return 'The construction sector is at capacity (12 projects).';
@@ -69,6 +74,8 @@ export function stepProjects(W, c, report) {
     c.hiring.push({ name: p.name, left: p.jobs, q: 4 }); // operating staff are hired over a year
     if (p.funding === 'ppp') c.commits.push({ label: `Availability fee – ${p.name}`, amt: (-p.cost * 0.55 * 1.45) / 40, q: 40, cat: 'projects' });
     if (p.contract) { const k = c.contracts.find((x) => x.uid === p.contract); if (k) k.active = true; }
+    if (d.once) (W.built ||= {})[p.key] = W.round;
+    W.stats.opened = (W.stats.opened || 0) + 1;
     report?.done.push(p.name);
   }
   for (const h of c.hiring) { const n = h.left / h.q; c.jobs = clamp(c.jobs + n * 0.6, 0, c.wf * 0.998); h.left -= n; h.q -= 1; }

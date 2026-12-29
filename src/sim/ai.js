@@ -66,7 +66,7 @@ export function aiAct(W, id, news, push) {
       push('proposal', id, { type, terms, reason });
       return true;
     }
-    if (decide(W, id, to, type, terms).ok) { sign(W, id, to, type, terms, news); note(W, id, `Signed a ${type === 'nap' ? 'non-aggression pact' : `${type} agreement`} with ${W.c[to].name}`); return true; }
+    if (decide(W, id, to, type, terms).ok) { sign(W, id, to, type, terms, news); note(W, id, `Signed a ${type === 'nap' ? 'non-aggression pact' : type === 'science' ? 'research partnership' : `${type} agreement`} with ${W.c[to].name}`); return true; }
     return false;
   };
   const hood = others.filter((x) => borders(id, x) || dist(id, x) < 4500 || W.c[x].gdp > 1500);
@@ -87,6 +87,11 @@ export function aiAct(W, id, news, push) {
     const t = pickWeighted(W, others.filter((x) => relation(W, id, x) < -50 && !sanctions(W, id, x) && !warBetween(W, id, x) && W.c[x].overlord !== id), (x) => -relation(W, id, x) - 45 + (dist(id, x) < 4000 ? 20 : 0));
     if (t && (c.gdp > W.c[t].gdp * 0.4 || relation(W, id, t) < -75)) { imposeSanctions(W, id, t, news); note(W, id, `Imposed sanctions on ${W.c[t].name}`); }
   });
+  act(c.tech > 35 ? { growth: 1.4, prestige: 1.6 }[c.goal] ?? 0.5 : 0, () => { // joint laboratories
+    if (treatiesOf(W, id).filter((t) => t.type === 'science').length >= 4) return;
+    const t = pickWeighted(W, others.filter((x) => W.c[x].tech > 35 && relation(W, id, x) > 20 && !proposalBlock(W, id, x, 'science')), (x) => (W.c[x].tech - 30) * (relation(W, id, x) - 10));
+    if (t) propose(t, 'science', {}, 'It wants its laboratories to work with yours.');
+  });
   act({ prestige: 4, lead: 2.5 }[c.goal] ?? 1, () => { // summit diplomacy
     const t = pickWeighted(W, hood, (x) => Math.max(1, 40 - Math.abs(relation(W, id, x) - 20)) * Math.sqrt(W.c[x].gdp));
     if (t) { shiftRel(W, id, t, range(W, 3, 8)); note(W, id, `State visit to ${W.c[t].name}`); if (c.gdp > 900 && W.c[t].gdp > 900) news('summit', `${c.name} and ${W.c[t].name} hold a summit`, 'Both governments report progress.', [id, t]); }
@@ -96,8 +101,8 @@ export function aiAct(W, id, news, push) {
     if (o && o.s > 4 && !(o.x.type === 'alliance' && W.orgs.some((y) => y.type === 'alliance' && y.members.includes(id)))) { o.x.members.push(id); touchDiplomacy(W); note(W, id, `Joined ${o.x.name}`); news('treaty', `${c.name} joins ${o.x.name}`, '', [id]); }
   });
   act(1.2, () => { // review commitments that no longer fit
-    const bad = treatiesOf(W, id).filter((t) => ['trade', 'military', 'alliance'].includes(t.type)).map((t) => ({ t, r: relation(W, t.a, t.b) })).sort((m, n) => m.r - n.r)[0];
-    if (bad && bad.r < (bad.t.type === 'trade' ? -40 : -8)) { breakTreaty(W, bad.t, id, news); note(W, id, `Ended a treaty with ${W.c[bad.t.a === id ? bad.t.b : bad.t.a].name}`); }
+    const bad = treatiesOf(W, id).filter((t) => ['trade', 'military', 'alliance', 'science'].includes(t.type)).map((t) => ({ t, r: relation(W, t.a, t.b) })).sort((m, n) => m.r - n.r)[0];
+    if (bad && bad.r < (['trade', 'science'].includes(bad.t.type) ? -40 : -8)) { breakTreaty(W, bad.t, id, news); note(W, id, `Ended a treaty with ${W.c[bad.t.a === id ? bad.t.b : bad.t.a].name}`); }
     const s = W.treaties.find((t) => t.type === 'sanction' && t.a === id && relation(W, id, t.b) > -22);
     if (s) breakTreaty(W, s, id, news);
     const o = W.orgs.find((x) => x.members.includes(id) && x.type !== 'trade' && sum(x.members, (m) => (m === id ? 0 : relation(W, id, m))) / Math.max(1, x.members.length - 1) < -4);

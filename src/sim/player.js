@@ -10,12 +10,13 @@ import { pushEvent, resolveEvent } from './events.js';
 import { newsFn, anchorPolicy } from './turn.js';
 import { callPlayer } from './ai.js';
 import { DEMOCRACIES } from '../data/governments.js';
+import { setResearch, TECHS } from './research.js';
 
 const me = (W) => W.c[W.player];
 const yes = (msg) => ({ ok: true, msg });
 const no = (msg) => ({ ok: false, msg });
 const envoy = (W) => { if (W.envoys <= 0) return false; W.envoys -= 1; return true; };
-const NO_ENVOY = 'All envoys are busy this quarter. You get three each round.';
+const NO_ENVOY = 'All envoys are busy this quarter. They are free again next round.';
 
 /* ---- public finances ---- */
 export const LIMITS = { tax: 3, bud: 1.2, maint: 25 };
@@ -244,4 +245,4 @@ export function carryOn(W) {
   W.over = null; W.unrest = 0; W.lostElections = 0;
   anchorPolicy(W);
 }
-export { anchorPolicy, callPlayer, milScore, treatyBetween };
+export { setResearch, TECHS, anchorPolicy, callPlayer, milScore, treatyBetween };

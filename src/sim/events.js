@@ -54,7 +54,7 @@ export function viewEvent(W, ev) {
   const ctx = { subj: ev.subj, subj2: ev.subj2 };
   const options = e.o.map(([label, desc, fx, special], i) => ({ i, label: fill(W, ev, label), desc: fill(W, ev, desc), special, def: i === e.def, impact: describeFx(W, c, fx, ctx).map((x) => ({ ...x, t: fill(W, ev, x.t) })) }));
   if (ev.key === 'proposal' && !['energy', 'loan'].includes(ev.data.type)) {
-    const extra = { trade: [['eco', 1, 'Trade with them grows by about half'], ['fin', 0, 'Slightly lower customs per unit']], military: [['sec', 1, 'Readiness and intelligence rise yearly'], ['dip', -1, 'Their rivals take note']], alliance: [['sec', 1, 'They must defend you'], ['sec', -1, 'You must defend them'], ['dip', -1, 'Their rivals become colder']], nap: [['sec', 1, 'No war between you for six years'], ['sec', -1, 'You give up the option as well']], union: [['eco', 1, 'Common market'], ['dev', 1, 'Lasting trade gains']] }[ev.data.type];
+    const extra = { trade: [['eco', 1, 'Trade with them grows by about half'], ['fin', 0, 'Slightly lower customs per unit']], military: [['sec', 1, 'Readiness and intelligence rise yearly'], ['dip', -1, 'Their rivals take note']], alliance: [['sec', 1, 'They must defend you'], ['sec', -1, 'You must defend them'], ['dip', -1, 'Their rivals become colder']], science: [['dev', 1, 'More research points every quarter'], ['sec', -1, 'They learn from you as well']], nap: [['sec', 1, 'No war between you for six years'], ['sec', -1, 'You give up the option as well']], union: [['eco', 1, 'Common market'], ['dev', 1, 'Lasting trade gains']] }[ev.data.type];
     options[0].impact.push(...extra.map(([cat, s, t]) => ({ cat, s, t })));
   }
   if (ev.key === 'proposal' && ev.data.type === 'energy') options[0].impact.push({ cat: 'fin', s: -1, t: 'Yearly payment for five years' }, { cat: 'dev', s: 1, t: 'Fewer shortages' }, { cat: 'sec', s: -1, t: 'Some dependence on a foreign supplier' });
@@ -107,7 +107,7 @@ export function resolveEvent(W, uid, i, api, auto = false) {
   let msg = null;
   if (opt[3] && SPECIAL[opt[3]]) msg = SPECIAL[opt[3]](W, ev, api) || null;
   if (auto) c.approval = clamp(c.approval - 0.5);
-  W.stats.decisions += 1;
+  if (!auto) W.stats.decisions += 1;
   const rec = { r: W.round, cat: v.cat, title: v.title, choice: v.options[i].label, auto, impact: v.options[i].impact.slice(0, 8).map((x) => [x.cat, x.s, x.t]) };
   W.decisions.unshift(rec);
   if (W.decisions.length > 160) W.decisions.pop();

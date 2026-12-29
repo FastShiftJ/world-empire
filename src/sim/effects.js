@@ -44,6 +44,7 @@ export function applyFx(W, c, fx, ctx = {}) {
   if (fx.lives) c.pop *= 1 - fx.lives / 1000;
   if (fx.energyPrice) addMod(c, 'enPrice', fx.energyPrice[0], fx.energyPrice[1], src);
   if (fx.en) for (const [k, v] of Object.entries(fx.en)) addCapacity(c, k, v);
+  if (fx.science && c.id === W.player && W.research) W.research.bank = Math.max(-20, W.research.bank + fx.science);
   if (fx.def) c.mil.def = clamp(c.mil.def + fx.def * scale);
   if (fx.intel) c.mil.intel = clamp(c.mil.intel + fx.intel * scale);
   if (fx.ready) for (const b of ['army', 'navy', 'air']) c.mil[b].t = clamp(c.mil[b].t + fx.ready, 5, 100);
@@ -90,6 +91,7 @@ export function describeFx(W, c, fx, ctx = {}) {
   if (fx.mil) add('sec', 1, 'Better equipment and training');
   if (fx.edu) add('dev', fx.edu, `Education ${num(fx.edu * k, 1, true)}`);
   if (fx.tech) add('dev', fx.tech, `Technology ${num(fx.tech * k, 1, true)}`);
+  if (fx.science) add('dev', fx.science, `Research points ${num(fx.science, 0, true)}`);
   if (fx.infra) for (const [k, v] of Object.entries(fx.infra)) add('dev', v, `${INFRA[k].name} ${num(v * (ctx.scale ?? 1), 1, true)}`);
   if (fx.infraAll) add('dev', fx.infraAll, `All infrastructure ${num(fx.infraAll, 1, true)}`);
   if (fx.en) for (const [k, v] of Object.entries(fx.en)) add('dev', v, `${SOURCES[k].name} output ${num(v, 1, true)}% of demand`);

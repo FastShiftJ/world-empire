@@ -37,6 +37,7 @@ export const PROJECTS = {
   logistics: { group: 'industry', name: 'Logistics centre', cost: 0.3, q: 4, jobs: 0.1, build: 0.07, fund: ['public', 'ppp', 'private'], fx: { growth: [0.18, 5], infra: { road: 1.5, rail: 1.5, port: 1.5 } }, text: 'Freight villages linking ports, railways and motorways.' },
   techpark: { group: 'industry', name: 'Technology park', cost: 0.4, q: 7, jobs: 0.07, build: 0.06, fund: ['public', 'ppp', 'private'], fx: { tech: 4, growth: [0.15, 8] }, text: 'Research campuses, chip design and start-up space.' },
   smbfund: { group: 'industry', name: 'Small-business credit fund', cost: 0.25, q: 2, jobs: 0.16, build: 0, fund: ['public'], fx: { growth: [0.15, 4], approval: 1, conf: [2, 8] }, text: 'Guaranteed loans for firms with fewer than 50 employees.' },
+  megafactory: { group: 'industry', name: 'Autonomous factory park', cost: 0.9, q: 8, jobs: 0.1, build: 0.12, fund: ['public', 'ppp', 'private'], tech: 'autonomous', fx: { growth: [0.7, 8], infra: { industry: 6 }, tech: 2 }, text: 'Production around the clock, run by a small team.' },
   research: { group: 'industry', name: 'National research programme', cost: 0.35, q: 8, jobs: 0.03, build: 0.01, fund: ['public', 'ppp'], fx: { tech: 5 }, text: 'Multi-year grants in strategic technologies.' },
 
   solar: { group: 'energy', name: 'Solar farms', gw: 0.85, share: 5, q: 3, jobs: 0.02, build: 0.06, fund: ['public', 'ppp', 'private'] },
@@ -44,6 +45,7 @@ export const PROJECTS = {
   hydro: { group: 'energy', name: 'Hydroelectric dam', gw: 2.6, share: 5, q: 14, jobs: 0.01, build: 0.08, fund: ['public', 'ppp'], fx: { approval: -1 } },
   nuclear: { group: 'energy', name: 'Nuclear plant', gw: 6.5, share: 8, q: 22, jobs: 0.03, build: 0.08, fund: ['public', 'ppp'], fx: { tech: 1 } },
   fossil: { group: 'energy', name: 'Gas power station', gw: 1.1, share: 6, q: 7, jobs: 0.02, build: 0.04, fund: ['public', 'ppp', 'private'] },
+  fusion: { group: 'energy', name: 'Fusion power plant', gw: 7.5, share: 10, q: 14, jobs: 0.03, build: 0.09, fund: ['public', 'ppp'], tech: 'fusion', fx: { tech: 2, approval: 1 }, text: 'Clean power around the clock, without fuel imports.' },
   battery: { group: 'energy', name: 'Battery storage', gwh: 0.24, share: 4, q: 3, jobs: 0.01, build: 0.03, fund: ['public', 'ppp', 'private'] },
 
   armour: { group: 'military', name: 'Armoured brigade modernisation', cost: 0.3, q: 6, jobs: 0.02, build: 0.01, fund: ['public'], fx: { mil: { army: { e: 6 } } } },
@@ -51,5 +53,6 @@ export const PROJECTS = {
   frigates: { group: 'military', name: 'Frigate and submarine programme', cost: 0.45, q: 10, jobs: 0.02, build: 0.02, fund: ['public'], coast: true, fx: { mil: { navy: { e: 7 } } } },
   training: { group: 'military', name: 'Joint training centre', cost: 0.12, q: 4, jobs: 0.01, build: 0.02, fund: ['public'], fx: { mil: { army: { t: 5 }, navy: { t: 5 }, air: { t: 5 } } } },
   fortify: { group: 'military', name: 'Border defences and air defence', cost: 0.3, q: 6, jobs: 0.01, build: 0.05, fund: ['public'], fx: { def: 8 } },
+  spaceport: { group: 'military', name: 'Spaceport', cost: 0.8, q: 10, jobs: 0.04, build: 0.08, fund: ['public', 'ppp'], tech: 'space', once: true, fx: { tech: 6, intel: 10, approval: 4, conf: [6, 12], rel: { all: 3 } }, text: 'Launches for science, communication and defence. A landmark that can be built only once.' },
   cyber: { group: 'military', name: 'Intelligence and cyber command', cost: 0.15, q: 5, jobs: 0.01, build: 0.01, fund: ['public'], fx: { intel: 7 } },
 };

@@ -9,6 +9,8 @@ import { infraIdx, computeTrade, taxTake, resourceRevenue, creditScore, maintNee
 import { milScore } from '../sim/military.js';
 import { assess, chooseGoal } from '../sim/ai.js';
 import { makeObjectives } from '../sim/score.js';
+import { blankResearch } from '../sim/research.js';
+import { refreshPerks, envoyMax } from '../sim/perks.js';
 
 /** States whose budget rests on oil, gas or mining: share of GDP collected as royalties. */
 const PETRO = { SAU: 17, ARE: 12, QAT: 16, KWT: 24, OMN: 17, BHR: 11, BRN: 18, IRQ: 26, IRN: 8, LBY: 24, DZA: 13, AGO: 10, NGA: 5, GNQ: 12, COG: 13, GAB: 10, TKM: 11, AZE: 14, KAZ: 6, RUS: 7, NOR: 10, VEN: 9, GUY: 7, TLS: 18, TCD: 7, SSD: 14, BWA: 8, COD: 4, MNG: 6, TTO: 6 };
@@ -127,7 +129,7 @@ function makeCountry(src, W) {
 }
 const borderless = (id) => ['GBR', 'JPN', 'AUS', 'NZL', 'PHL', 'IDN', 'TWN', 'SGP', 'CUB', 'LKA', 'ISL'].includes(id);
 
-export function createWorld({ player, name, gov, difficulty, startYear, speed, seed }) {
+export function createWorld({ player, name, gov, difficulty, startYear, speed, seed, doctrine = 'none' }) {
   const W = {
     v: 2, id: `w${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`, startYear: +startYear, round: 1, player, difficulty, speed, seed: seed ?? Math.floor(Math.random() * 2 ** 31), uid: 1, dipRev: 0,
     priceIdx: 1, fuelIdx: 1, cycle: 0, worldRate: 0, worldInfl: 0, c: {}, rel: {}, orgs: JSON.parse(JSON.stringify(ORGS)), treaties: [], loans: [], wars: [], warLog: [], casus: [], intel: {}, cool: {}, queue: [],
@@ -149,6 +151,18 @@ export function createWorld({ player, name, gov, difficulty, startYear, speed, s
   W.openTreasury = P.treasury;
   W.prevPower = milScore(P);
   W.objectives = makeObjectives(W);
+  W.research = blankResearch(); W.doctrine = doctrine;
+  refreshPerks(W);
+  W.envoys = envoyMax(W);
+  return W;
+}
+/** Adds what newer versions expect to a campaign from an older save. Nothing the player achieved is changed. */
+export function upgrade(W) {
+  W.research ||= blankResearch();
+  W.doctrine ||= 'none';
+  for (const c of Object.values(W.c)) c.en.cap.fusion ??= 0;
+  W.stats.opened ??= Math.max(0, W.stats.projects - W.c[W.player].projects.filter((p) => !p.contract).length);
+  refreshPerks(W);
   return W;
 }
 export { DEMOCRACIES, resourceRevenue };

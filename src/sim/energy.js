@@ -3,6 +3,7 @@ import { clamp, approach, sum } from '../core/util.js';
 import { neighboursOf, dist, DEF } from '../core/geo.js';
 import { relation, sanctions, warBetween } from './relations.js';
 import { modSum, gdppc } from './economy.js';
+import { perk, perkMul } from './perks.js';
 
 /** cf = normal capacity factor, max = highest possible, cost = $/MWh. */
 export const SOURCES = {
@@ -11,20 +12,25 @@ export const SOURCES = {
   hydro: { name: 'Hydro', cf: 0.42, max: 0.42, cost: 38 },
   wind: { name: 'Wind', cf: 0.31, max: 0.31, cost: 50 },
   solar: { name: 'Solar', cf: 0.17, max: 0.17, cost: 44 },
+  fusion: { name: 'Fusion', cf: 0.88, max: 0.88, cost: 48 },
   battery: { name: 'Battery storage', cf: 0, max: 0, cost: 0 },
 };
-const GEN = ['nuclear', 'hydro', 'wind', 'solar'];
+const GEN = ['nuclear', 'hydro', 'wind', 'solar', 'fusion'];
 const HOURS = 8.76;
+/** Installed capacity; saves from before fusion simply have none. */
+const capOf = (c, k) => c.en.cap[k] || 0;
+/** Research raises what a wind or solar farm yields. */
+const better = (c, k) => (k === 'wind' || k === 'solar' ? perkMul(c, 'green') : 1);
 /** Add capacity worth `share`% of national demand (GW, or GWh for storage). */
 export function addCapacity(c, kind, share) {
   if (kind === 'battery') c.en.stor = Math.max(0, c.en.stor + batterySize(c, share));
-  else c.en.cap[kind] = Math.max(0, c.en.cap[kind] + capacityFor(c, kind, share));
+  else c.en.cap[kind] = Math.max(0, capOf(c, kind) + capacityFor(c, kind, share));
 }
-export const capacityFor = (c, kind, share) => (c.en.demand * share) / 100 / (SOURCES[kind].cf * HOURS);
+export const capacityFor = (c, kind, share) => (c.en.demand * share) / 100 / (SOURCES[kind].cf * HOURS * better(c, kind));
 /** Storage share means % of average daily demand. */
 export const batterySize = (c, share) => ((c.en.demand * 1000) / 365) * (share / 100);
 export const contracts = (W, id) => W.treaties.filter((t) => t.type === 'energy' && (t.a === id || t.b === id));
-export const maxOutput = (c) => sum(['fossil', ...GEN], (k) => c.en.cap[k] * SOURCES[k].max * HOURS);
+export const maxOutput = (c) => sum(['fossil', ...GEN], (k) => capOf(c, k) * SOURCES[k].max * HOURS * better(c, k));
 /** Spare energy (TWh a year) a country could sell on contract. */
 export const exportable = (c) => Math.max(0, maxOutput(c) * 0.97 - c.en.demand - c.en.exp);
 /** Grid links need a border or a short sea crossing. */
@@ -40,11 +46,11 @@ export function stepEnergy(W, c) {
   const need = Math.max(0, e.demand + e.exp - imp);
 
   const out = {};
-  for (const k of GEN) out[k] = e.cap[k] * SOURCES[k].cf * HOURS;
+  for (const k of GEN) out[k] = capOf(c, k) * SOURCES[k].cf * HOURS * better(c, k);
   // Variable sources above about 40% of supply need storage and grid strength, or output is curtailed.
   const vre = out.wind + out.solar;
   const storDays = e.stor / ((e.demand * 1000) / 365 || 1);
-  const limit = need * (0.4 + storDays * 1.6 + (c.infra.power - b.infra.power) * 0.003);
+  const limit = need * (0.4 + storDays * 1.6 + (c.infra.power - b.infra.power) * 0.003 + perk(c, 'grid') / 100);
   const usable = vre > limit ? limit + (vre - limit) * 0.35 : vre;
   e.curtailed = vre - usable;
   if (vre > 0) { out.wind *= usable / vre; out.solar *= usable / vre; }
@@ -59,7 +65,7 @@ export function stepEnergy(W, c) {
   const spare = sum(sellers, (n) => exportable(W.c[n]) * 0.4);
   e.spot = gap > 0.0001 ? Math.min(gap, spare, e.demand * (0.04 + c.infra.power * 0.0012)) : 0;
   gap = Math.max(0, gap - e.spot);
-  const fuel = c.base.fuelHome ? 0.55 + 0.45 * W.fuelIdx * 0.8 : W.fuelIdx;
+  const fuel = (c.base.fuelHome ? 0.55 + 0.45 * W.fuelIdx * 0.8 : W.fuelIdx) * perkMul(c, 'fuel');
   e.spotPrice = 120 * (0.6 + 0.4 * W.fuelIdx) * W.priceIdx;
   const prevShort = e.shortage;
   e.shortage = approach(prevShort, clamp((gap / e.demand) * 100, 0, 60), 0.6);

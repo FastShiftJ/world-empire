@@ -5,6 +5,7 @@ import { clamp, approach, sum } from '../core/util.js';
 import { post, recordPrivate, issueBonds, repayBonds, debtOf, debtPct } from '../core/ledger.js';
 import { IDS, INDEX, dist } from '../core/geo.js';
 import { tradeAccess, alive, warsOf } from './relations.js';
+import { perk, perkMul } from './perks.js';
 
 /* ---------- indicators ---------- */
 export const infraIdx = (c) => sum(Object.keys(INFRA), (k) => c.infra[k] * INFRA[k].w);
@@ -14,12 +15,13 @@ export const addMod = (c, key, value, q, src) => { if (value && q > 0) c.mods.pu
 export const taxBurden = (c) => c.tax.inc * 0.45 + c.tax.corp * 0.18 + c.tax.vat * 0.5;
 /** Yield falls as rates climb: people work less, hide more and firms relocate. */
 const laffer = (rate, peak) => rate * (1 - (rate / peak) ** 2 / 3);
-export const taxTake = (c) => ({
-  inc: 0.45 * laffer(c.tax.inc, 62) * c.taxEff, corp: 0.18 * laffer(c.tax.corp, 48) * c.taxEff, vat: 0.5 * laffer(c.tax.vat, 38) * c.taxEff,
-});
-export const maintNeed = (W, c) => c.gdp * (0.9 + infraIdx(c) * 0.014) / 100;
+export const taxTake = (c) => {
+  const eff = c.taxEff * perkMul(c, 'tax');
+  return { inc: 0.45 * laffer(c.tax.inc, 62) * eff, corp: 0.18 * laffer(c.tax.corp, 48) * eff, vat: 0.5 * laffer(c.tax.vat, 38) * eff };
+};
+export const maintNeed = (W, c) => c.gdp * (0.9 + infraIdx(c) * 0.014) / 100 * perkMul(c, 'maint');
 /** Defence spending (% of GDP) that keeps the current force ready. Pay follows prices and, partly, living standards. */
-export const milNeed = (W, c) => c.base.milNeed * ((c.base.gdp0 * W.priceIdx) / c.gdp) ** 0.7 * (0.5 * (milPersonnel(c) / c.base.milP) + 0.5 * (milEquip(c) / c.base.milE)) * (c.mob ? 1 + c.mob * 0.35 : 1);
+export const milNeed = (W, c) => c.base.milNeed * ((c.base.gdp0 * W.priceIdx) / c.gdp) ** 0.7 * (0.5 * (milPersonnel(c) / c.base.milP) + 0.5 * (milEquip(c) / c.base.milE)) * (c.mob ? 1 + c.mob * 0.35 : 1) * perkMul(c, 'milCost');
 export const milPersonnel = (c) => c.mil.army.p + c.mil.navy.p + c.mil.air.p;
 export const milEquip = (c) => (c.mil.army.e + c.mil.navy.e + c.mil.air.e) / 3;
 export const unemployment = (c) => clamp((1 - c.jobs / c.wf) * 100, 0.2, 70);
@@ -38,7 +40,7 @@ export const rating = (score) => RATINGS.find(([m]) => score >= m)[1];
 export function marketYield(W, c) {
   const s = creditScore(W, c);
   const diff = c.id === W.player ? DIFFICULTIES[W.difficulty].yield : 0;
-  return clamp(c.base.yieldAdj + 2 + ((100 - s) / 100) ** 1.7 * 14 + c.stance * 0.9 + W.worldRate + diff, 0.4, 28);
+  return clamp(c.base.yieldAdj + 2 + ((100 - s) / 100) ** 1.7 * 14 + c.stance * 0.9 + W.worldRate + diff + perk(c, 'yield'), 0.4, 28);
 }
 /** How much more the market will lend this year, as $bn. */
 export function borrowingRoom(W, c) {
@@ -50,16 +52,17 @@ export function borrowingRoom(W, c) {
 
 /* ---------- trade ---------- */
 export function computeTrade(W) {
-  const ids = alive(W);
-  const worldGdp = sum(ids, (id) => W.c[id].gdp);
-  for (const a of ids) {
-    let w = 0;
-    for (const b of ids) if (a !== b) w += (W.c[b].gdp / (dist(a, b) + 900)) * tradeAccess(W, a, b);
+  const ids = alive(W), n = ids.length, gdp = ids.map((id) => W.c[id].gdp);
+  const worldGdp = sum(gdp), pull = new Float64Array(n);
+  // Distance, treaties and goodwill are the same in both directions, so every pair is looked up once.
+  for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) { const f = tradeAccess(W, ids[i], ids[j]) / (dist(ids[i], ids[j]) + 900); pull[i] += gdp[j] * f; pull[j] += gdp[i] * f; }
+  for (let i = 0; i < n; i++) {
+    const a = ids[i], w = pull[i];
     const c = W.c[a];
     const raw = w / worldGdp;
     if (!c.base.trade) c.base.trade = raw;
     const blockade = clamp(1 - modSum(c, 'blockade'), 0.3, 1);
-    c.trade.idx = (raw / c.base.trade) * blockade * (1 - (c.tax.tar - c.base.tar) * 0.006) * (1 + modSum(c, 'trade') / 100);
+    c.trade.idx = (raw / c.base.trade) * blockade * (1 - (c.tax.tar - c.base.tar) * 0.006) * (1 + modSum(c, 'trade') / 100) * perkMul(c, 'trade');
     if (!c.trade.lag) c.trade.lag = c.trade.idx;
     c.trade.lag = approach(c.trade.lag, c.trade.idx, 0.1);
     const vol = c.gdp * c.base.open * c.trade.idx;
@@ -96,6 +99,7 @@ export function growthFactors(W, c) {
   add('Debt overhang', -(Math.max(0, debtPct(W, c) - 90) - Math.max(0, b.debt - 90)) * 0.014);
   add('Inflation', -Math.max(0, c.infl - Math.max(6, b.infl)) * 0.06);
   add('World economy', W.cycle * (0.6 + b.open));
+  add('Discoveries and doctrine', perk(c, 'growth'));
   if (c.id === W.player) add('Difficulty', DIFFICULTIES[W.difficulty].growth);
   const bySrc = {};
   for (const m of c.mods) if (m.k === 'growth') bySrc[m.src] = (bySrc[m.src] || 0) + m.v;
@@ -116,12 +120,12 @@ export function stepEconomy(W, c) {
   c.infraRef += c.id === W.player ? 0.05 : 0.1; c.techRef += 0.12;
 
   // Prices
-  const inflTarget = b.inflAnchor + (c.growth - c.trendNow) * 0.28 + (c.en.price / b.enPrice - 1) * 5 + (c.tax.tar - b.tar) * 0.07 + (c.tax.vat - b.vat) * 0.05 - c.stance * 1.3 + W.worldInfl + Math.max(0, b.unemp * 0.55 - unemployment(c)) * 0.35 + modSum(c, 'infl');
+  const inflTarget = b.inflAnchor + (c.growth - c.trendNow) * 0.28 + (c.en.price / b.enPrice - 1) * 5 + (c.tax.tar - b.tar) * 0.07 + (c.tax.vat - b.vat) * 0.05 - c.stance * 1.3 + W.worldInfl + Math.max(0, b.unemp * 0.55 - unemployment(c)) * 0.35 + modSum(c, 'infl') + perk(c, 'infl');
   c.infl = clamp(approach(c.infl, inflTarget, 0.2), -3, 400);
   b.inflAnchor = approach(b.inflAnchor, b.inflAnchor > 6 ? 4 : 2.4, 0.012);
 
   // Private investment follows confidence; it is never public money.
-  const confT = b.conf + (c.stability - b.stability) * 0.5 - (c.tax.corp - b.corp) * 0.9 + (infraIdx(c) - c.infraRef) * 0.6 + (creditScore(W, c) - b.credit) * 0.25 + (c.edu - b.edu) * 0.4 - warsOf(W, c.id).length * 10 + (c.bud.smb - b.bud.smb) * 6 + modSum(c, 'conf');
+  const confT = b.conf + (c.stability - b.stability) * 0.5 - (c.tax.corp - b.corp) * 0.9 + (infraIdx(c) - c.infraRef) * 0.6 + (creditScore(W, c) - b.credit) * 0.25 + (c.edu - b.edu) * 0.4 - warsOf(W, c.id).length * 10 + (c.bud.smb - b.bud.smb) * 6 + modSum(c, 'conf') + perk(c, 'conf');
   c.conf = clamp(approach(c.conf, clamp(confT, 2, 98), 0.2), 1, 99);
   c.privPct = clamp(b.priv + (c.conf - b.conf) * 0.11, 3, 40);
   recordPrivate(W, c, 'Domestic business investment', (c.gdp * c.privPct) / 400);
@@ -132,7 +136,7 @@ export function stepEconomy(W, c) {
 export function stepPopulation(W, c) {
   const b = c.base;
   c.birth = clamp(approach(c.birth, b.birth - (c.edu - b.edu) * 0.12 - Math.log2(Math.max(0.3, gdppc(c) / W.priceIdx / b.gdppc)) * 2 + (c.housing - b.housing) * 0.03 + (c.bud.welfare - b.bud.welfare) * 0.12, 0.05), 4, 48);
-  c.death = clamp(approach(c.death, b.death - (c.health - b.health) * 0.07 + modSum(c, 'death'), 0.15), 1.5, 40);
+  c.death = clamp(approach(c.death, b.death - (c.health - b.health) * 0.07 + modSum(c, 'death') + perk(c, 'death'), 0.15), 1.5, 40);
   const pull = (c.approval - b.approval) * 0.03 - (unemployment(c) - b.unemp) * 0.12 + (c.growth - c.trendNow) * 0.12 - warsOf(W, c.id).length * 2.5;
   c.migr = clamp(approach(c.migr, b.migr + pull + modSum(c, 'migr'), 0.2), -40, 40);
   const rate = c.birth - c.death + c.migr;
@@ -145,7 +149,7 @@ export function stepPopulation(W, c) {
   const wfg = c.wf / wfBefore - 1;
   // Labour demand: growth above trend creates jobs, growth below trend destroys them.
   c.jobs *= 1 + wfg + ((c.growth - c.trendNow) * 0.42) / 400;
-  const structural = clamp(b.unemp - (c.edu - b.edu) * 0.05 - (c.bud.smb - b.bud.smb) * 1.2 + modSum(c, 'unemp'), 0.4, 60);
+  const structural = clamp(b.unemp - (c.edu - b.edu) * 0.05 - (c.bud.smb - b.bud.smb) * 1.2 + modSum(c, 'unemp') + perk(c, 'unemp'), 0.4, 60);
   const u = unemployment(c);
   c.jobs = c.wf * (1 - approach(u, structural, u < structural * 0.6 ? 0.16 : 0.06) / 100);
   c.jobs = clamp(c.jobs, c.wf * 0.3, c.wf * 0.998);
@@ -174,6 +178,7 @@ export function approvalFactors(W, c) {
   add('Power cuts and energy bills', -c.en.shortage * 1.1 - (c.en.price / b.enPrice - 1) * 7);
   add('War weariness', -sum(warsOf(W, c.id), (w) => (w.att.includes(c.id) ? w.exA * 0.32 : w.exD * 0.16)));
   add('Mobilisation', -c.mob * 3);
+  add('Discoveries and doctrine', perk(c, 'approval'));
   if (c.id === W.player) add('Difficulty', DIFFICULTIES[W.difficulty].approval);
   const bySrc = {};
   for (const m of c.mods) if (m.k === 'approval') bySrc[m.src] = (bySrc[m.src] || 0) + m.v;
@@ -184,7 +189,7 @@ export function stepSociety(W, c) {
   c.approval = clamp(approach(c.approval, clamp(sum(approvalFactors(W, c), (x) => x.v), 2, 97), 0.22), 1, 99);
   const g = GOVERNMENTS[c.gov], b = c.base;
   const sec = (c.bud.security / (b.bud.security || 0.1) - 1) * 8 * g.secMult;
-  const t = b.stability + g.stability - GOVERNMENTS[b.gov].stability + (c.approval - b.approval) * 0.55 + sec - Math.max(0, c.infl - Math.max(8, b.infl)) * 0.4 - Math.max(0, unemployment(c) - b.unemp) * 0.5 + modSum(c, 'stability');
+  const t = b.stability + g.stability - GOVERNMENTS[b.gov].stability + (c.approval - b.approval) * 0.55 + sec - Math.max(0, c.infl - Math.max(8, b.infl)) * 0.4 - Math.max(0, unemployment(c) - b.unemp) * 0.5 + modSum(c, 'stability') + perk(c, 'stability');
   c.stability = clamp(approach(c.stability, clamp(t, 2, 98), 0.18), 1, 99);
 }
 

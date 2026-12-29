@@ -4,6 +4,7 @@ import { clamp, approach, sum, range, rand, money, people } from '../core/util.j
 import { post } from '../core/ledger.js';
 import { borders, dist, LANDLOCKED, DEF } from '../core/geo.js';
 import { addMod, milNeed, warCost } from './economy.js';
+import { perkMul } from './perks.js';
 import { relation, shiftRel, remember, alliesOf, alive, warsOf, touchDiplomacy, treatyBetween, sharedOrg, isAlly } from './relations.js';
 
 export const BRANCHES = { army: 'Army', navy: 'Navy', air: 'Air force' };
@@ -119,7 +120,7 @@ export function sideStrength(W, w, side, home) {
     const st = STANCE[w.stance[id] || 'balanced'];
     const own = i === 0 && !attacking;
     const supply = own ? 1 : clamp(0.55 + c.infra.port * 0.002 + c.infra.rail * 0.002, 0.5, 0.95);
-    const defend = own ? 1.18 + c.mil.def * 0.006 : 1;
+    const defend = (own ? 1.18 + c.mil.def * 0.006 : 1) * perkMul(c, own ? 'defend' : 'attack');
     land += p.army * commit * (own ? 1 : r.land ? 1 : r.lift) * supply * defend * (attacking || !own ? st.att : 0.9 + st.att * 0.1);
     sea += p.navy * commit * (own ? 1 : r.sea) * st.att;
     air += p.air * commit * (own ? 1 : r.air) * (own ? 1 + c.mil.def * 0.004 : 1) * st.att;
@@ -260,6 +261,8 @@ function annex(W, win, lose) {
   addMod(V, 'stability', -clamp(6 + share * 30, 6, 24), 20, `Occupation of ${L.name}`);
   addMod(V, 'approval', -clamp(3 + share * 12, 3, 10), 12, `Occupation of ${L.name}`);
   addMod(V, 'conf', -14, 12, `Annexation of ${L.name}`);
+  // Reparations and other instalments between the annexed state and others end with it.
+  for (const x of Object.values(W.c)) x.commits = x.commits.filter((m) => m.label !== `Reparations from ${L.name}` && m.label !== `Reparations to ${L.name}`);
   L.owner = win;
   for (const x of Object.values(W.c)) if (x.owner === lose) x.owner = win;
   for (const x of alive(W)) { if (x !== win) remember(W, x, win, `${V.name} annexed ${L.name}`, -26, 0.985); if (W.c[x].overlord === lose) W.c[x].overlord = null; }

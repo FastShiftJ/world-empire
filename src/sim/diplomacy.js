@@ -7,10 +7,12 @@ import { relation, shiftRel, remember, memories, treatyBetween, sharedOrg, isAll
 import { creditScore, gdppc, addMod } from './economy.js';
 import { milScore, knows } from './military.js';
 import { canLink, exportable } from './energy.js';
+import { perk } from './perks.js';
 
 export const TREATIES = {
   trade: { name: 'Trade agreement', term: 20, renew: true, text: 'Lower barriers raise trade volume by about half with this partner. Renews every five years while relations are civil.' },
   military: { name: 'Military partnership', term: 20, renew: true, text: 'Joint exercises: readiness and intelligence rise each year for both sides. No duty to fight.' },
+  science: { name: 'Research partnership', term: 20, renew: true, text: 'Joint laboratories: both sides learn faster. The partner’s technology level decides how much you gain; the five best partnerships count.' },
   nap: { name: 'Non-aggression pact', term: 24, renew: false, text: 'Neither side may attack the other while it is in force.' },
   alliance: { name: 'Defence alliance', term: 40, renew: true, text: 'An attack on one is an attack on both. Refusing a call to arms is remembered for decades.' },
   union: { name: 'Economic union', term: 0, renew: true, text: 'A common market: trade between members more than doubles. Other countries can be invited later.' },
@@ -30,7 +32,7 @@ export function evaluate(W, from, to, type, terms = {}) {
   const rows = [];
   const add = (t, v) => { if (Math.abs(v) >= 0.5) rows.push([t, v]); };
   const broken = sum(memories(W, from, to).filter((m) => m.t.includes('broke') || m.t.includes('refused')), (m) => m.v);
-  add('Relations', rel * { trade: 0.32, alliance: 0.75, military: 0.55, nap: 0.35, union: 0.6, loan: 0.4, energy: 0.3 }[type]);
+  add('Relations', rel * { trade: 0.32, alliance: 0.75, military: 0.55, nap: 0.35, science: 0.4, union: 0.6, loan: 0.4, energy: 0.3 }[type]);
   add(`${p.name} leadership`, p[type] ?? 0);
   if (broken) add('They remember broken promises', broken * 0.6);
   if (warBetween(W, from, to)) add('You are at war', -200);
@@ -50,6 +52,11 @@ export function evaluate(W, from, to, type, terms = {}) {
     if (T.goal === 'security') add('Is looking for security partners', 12);
     if (sharedEnemy(W, from, to)) add('A common adversary', 14);
     add('Threshold for military ties', -20);
+  } else if (type === 'science') {
+    add('Your technology level', clamp((F.tech - T.tech) * 0.3, -14, 10));
+    if (['growth', 'prestige', 'energy'].includes(T.goal)) add('Wants to modernise', 6);
+    if (DEMOCRACIES.has(T.gov) !== DEMOCRACIES.has(F.gov)) add('Different political systems', -5);
+    add('Threshold for new treaties', -6);
   } else if (type === 'nap') {
     add('Your military strength', clamp(Math.log2(ratio + 0.1) * 5, -10, 16));
     if (borders(from, to)) add('Shared border', 6);
@@ -90,6 +97,7 @@ export function evaluate(W, from, to, type, terms = {}) {
       if (terms.twh > T.en.demand * 0.2) add('Fear of dependence', -20);
     }
   }
+  if (from === W.player) add('Discoveries and doctrine', perk(F, 'treaty'));
   return { rows, score: sum(rows, (r) => r[1]) };
 }
 function sharedEnemy(W, a, b) { return alive(W).some((x) => x !== a && x !== b && relation(W, a, x) < -45 && relation(W, b, x) < -45 && milScore(W.c[x]) > 20); }
@@ -132,7 +140,7 @@ export function sign(W, a, b, type, terms = {}, news) {
     if (type === 'alliance') { W.treaties = W.treaties.filter((t) => !(t.type === 'nap' && ((t.a === a && t.b === b) || (t.a === b && t.b === a)))); }
     news?.('treaty', `${A.name} and ${B.name} sign a ${TREATIES[type].name.toLowerCase()}`, '', [a, b]);
   }
-  if (B) shiftRel(W, a, b, { trade: 6, military: 7, nap: 5, alliance: 12, union: 12, loan: 3, energy: 4 }[type]);
+  if (B) shiftRel(W, a, b, { trade: 6, military: 7, science: 6, nap: 5, alliance: 12, union: 12, loan: 3, energy: 4 }[type]);
   // Rivals of either side take note of military deals.
   if (B && (type === 'alliance' || type === 'military')) for (const x of alive(W)) if (x !== a && x !== b) { if (relation(W, x, b) < -45) shiftRel(W, x, a, type === 'alliance' ? -7 : -3); if (relation(W, x, a) < -45) shiftRel(W, x, b, type === 'alliance' ? -7 : -3); }
   touchDiplomacy(W);
@@ -141,7 +149,7 @@ export function sign(W, a, b, type, terms = {}, news) {
 export function breakTreaty(W, t, by, news) {
   const other = t.a === by ? t.b : t.a;
   W.treaties = W.treaties.filter((x) => x !== t);
-  const cost = { trade: -12, military: -12, nap: -24, alliance: -32, energy: -14, sanction: 6 }[t.type];
+  const cost = { trade: -12, military: -12, science: -10, nap: -24, alliance: -32, energy: -14, sanction: 6 }[t.type];
   if (t.type === 'sanction') { shiftRel(W, by, other, 6); news?.('treaty', `${W.c[by].name} lifts sanctions on ${W.c[other].name}`, '', [by, other]); } else {
     remember(W, by, other, `${W.c[by].name} broke a ${TREATIES[t.type].name.toLowerCase()}`, cost, 0.985);
     if (t.type === 'alliance' || t.type === 'nap') for (const x of alive(W)) if (x !== by && x !== other) shiftRel(W, x, by, -2.5);
@@ -175,6 +183,7 @@ export function orgView(W, id, o) {
   return { rows, score: sum(rows, (r) => r[1]) };
 }
 export function imposeSanctions(W, a, b, news) {
+  if (sanctions(W, a, b)) return;
   W.treaties.push({ uid: W.uid++, type: 'sanction', a, b, start: W.round, end: 1e9 });
   const t = treatyBetween(W, a, b, 'trade');
   if (t) W.treaties = W.treaties.filter((x) => x !== t);
@@ -191,7 +200,8 @@ export function stepTreaties(W, news) {
   for (const t of W.treaties) {
     const A = W.c[t.a], B = W.c[t.b];
     if (t.type === 'military' && W.round % 4 === 0) for (const c of [A, B]) { for (const k of ['army', 'navy', 'air']) c.mil[k].t = clamp(c.mil[k].t + 0.8); c.mil.intel = clamp(c.mil.intel + 0.5); }
-    if (['trade', 'military', 'alliance', 'energy'].includes(t.type)) shiftRel(W, t.a, t.b, 0.35);
+    if (t.type === 'science') for (const [c, o] of [[A, B], [B, A]]) if (c.id !== W.player) c.tech = clamp(c.tech + clamp((o.tech - c.tech) * 0.004, 0.02, 0.15), 0, 130);
+    if (['trade', 'military', 'alliance', 'energy', 'science'].includes(t.type)) shiftRel(W, t.a, t.b, 0.35);
     if (t.type === 'sanction') shiftRel(W, t.a, t.b, -0.35);
     if (W.round >= t.end) {
       if (TREATIES[t.type].renew && relation(W, t.a, t.b) > -5) t.end = W.round + TREATIES[t.type].term;
