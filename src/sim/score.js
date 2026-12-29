@@ -25,7 +25,7 @@ export const rankOf = (W, id) => ranking(W).findIndex((x) => x.id === id) + 1;
 export const rankBy = (W, id, f) => { const v = f(W.c[id]); return alive(W).filter((x) => f(W.c[x]) > v).length + 1; };
 
 /** Measurable ambitions tailored to the country chosen. */
-const AMB = {
+export const AMB = {
   rank: { t: (o) => `Reach rank ${o.goal} in the World Power Index`, v: (W, c) => rankOf(W, c.id), less: true, f: (v) => `#${v}` },
   gdp: { t: (o) => `Grow real GDP to ${money(o.goal)} in start-year dollars`, v: (W, c) => c.gdp / W.priceIdx, f: money },
   unemp: { t: (o) => `Bring unemployment down to ${num(o.goal)}%`, v: (W, c) => unemployment(c), less: true, f: (v) => `${num(v)}%` },

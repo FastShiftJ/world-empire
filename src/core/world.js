@@ -151,8 +151,8 @@ export function createWorld({ player, name, gov, difficulty, startYear, speed, s
   W.openTreasury = P.treasury;
   W.prevPower = milScore(P);
   W.objectives = makeObjectives(W);
-  W.research = blankResearch(); W.doctrine = doctrine;
-  refreshPerks(W);
+  W.doctrine = doctrine;
+  upgrade(W);
   W.envoys = envoyMax(W);
   return W;
 }

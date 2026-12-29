@@ -9,7 +9,7 @@ const SKIP = /mapdata\.js$|icons\.js$|i18n\//;
 /** Numbers the placeholders by position: `{S} asks {N}` and `${a} asks ${b}` both become `{0} asks {1}`. */
 export const norm = (s) => { let i = 0; return s.replace(/\u0001|\{[A-Z0-9]+\}/g, () => `{${i++}}`).replace(/\s+/g, ' ').trim(); };
 /** Selectors, colours, codes and markup fragments that only look like text. */
-const NOISE = [/^[a-z][\w-]*$/, /^[#.\w-]*[{:;=]\S*$/, /^[#.[&(-]/, /^--/, /^[A-Z]{2,4}([ -|][A-Z]{2,4})*$/, /^[A-Z]{2,4}([ -][A-Z]{3})+$/, /\|/, /^(rgba?|var|translate)\(/, /^M\{0\}/, /px Archivo/, /^(dlg|toast|menu|Game speed)\s?\{0\}$/, /^(worldempire\.|Escape|GWh?|exp\$|imp\$|primary big)$/, /^Malformed/, /^, (until|private) \{0\}$|^, nuclear$|^, \{0\} from/, /^\{0\} \{1\}\{2\} for \{3\}$/];
+const NOISE = [/^[a-z][\w-]*$/, /^[#.\w-]*[{:;=]\S*$/, /^[#.[&(-]/, /^--/, /^[A-Z]{2,4}([ -|][A-Z]{2,4})*$/, /^[A-Z]{2,4}([ -][A-Z]{3})+$/, /\|/, /^(rgba?|var|translate)\(/, /^M\{0\}/, /px Archivo/, /^(dlg|toast|menu|Game speed)\s?\{0\}$/, /^(worldempire\.|Escape|GWh?|exp\$|imp\$|primary big)$/, /^Malformed/, /^data-n=|^translate[XY]\(|^input, select|^toast \{|^world-empire \{|^World Empire, \{/, /^, (until|private) \{0\}$|^, nuclear$|^, \{0\} from/, /^\{0\} \{1\}\{2\} for \{3\}$/];
 const readable = (s) => /[A-Za-z]{2}/.test(s.replace(/\{\d+\}/g, '')) && !NOISE.some((r) => r.test(s));
 export function collect() {
   const out = new Map();

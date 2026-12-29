@@ -7,5 +7,8 @@ printf '%s\n' "DEU,USA,NGA passive" "SAU,BRA,IND passive" "MLT,UKR,JPN passive" 
 code=$?
 node tools/i18n.mjs || code=1
 node test/i18n.mjs || code=1
+node test/content.mjs || code=1
+node test/oldsaves.mjs || code=1
+printf '%s\n' 1 101 201 301 | xargs -P 4 -I{} node test/fuzz.mjs 4 40 {} || code=1
 grep -hE 'start:|end |wars|war:|FAILED|hold|OVER' "$OUT"/active-*.txt "$OUT"/passive-*.txt
 exit $code

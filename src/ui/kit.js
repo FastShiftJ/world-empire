@@ -91,14 +91,15 @@ function moveToasts(box) {
   if (there === box) return;
   if (there) there.append(...box.children); else host.append(box);
 }
-export function toast(msg, ok = true) {
+export function toast(msg, ok = true, ic = '') {
   const host = topDialog()?.el || document.body;
   let box = host.querySelector(':scope > .toasts');
   if (!box) { box = document.createElement('div'); box.className = 'toasts'; box.setAttribute('role', 'status'); host.append(box); }
   const t = document.createElement('div');
-  t.className = `toast ${ok ? 'ok' : 'no'}`;
-  t.innerHTML = H(`${icon(ok ? 'check' : 'alert', 18)}<span>${esc(msg)}</span>`);
+  t.className = `toast ${ok ? 'ok' : 'no'}${ic ? ' award' : ''}`;
+  t.addEventListener('click', () => t.remove());
+  t.innerHTML = H(`${icon(ic || (ok ? 'check' : 'alert'), 18)}<span>${esc(msg)}</span>`);
   box.append(t);
-  while (box.children.length > (innerWidth < 641 ? 1 : 3)) box.firstChild.remove();
-  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, 5200);
+  while (box.children.length > (innerWidth < 641 ? 2 : 3)) box.firstChild.remove();
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, ic ? 6000 : 4200);
 }

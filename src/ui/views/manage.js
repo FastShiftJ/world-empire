@@ -1,5 +1,7 @@
 /** Domestic management screens: overview, economy, industry, energy, population, infrastructure. */
 import { S, me } from '../state.js';
+import { trialName, goalRows } from '../trials.js';
+import { roundsToGo } from '../../sim/scenario.js';
 import { btn, stat, meter, level, factors, slider, panel, empty, seg, flag, cname, delta, esc } from '../kit.js';
 import { chart, hbars, mixbar, SERIES, ENERGY } from '../charts.js';
 import { perHead, money, people, num, pct, dateStr, quarters, sum } from '../../core/util.js';
@@ -39,7 +41,7 @@ export function dashboard() {
     ${stat('World rank', `#${r + 1}`, `Power index ${num(R[r].v, 1)}`)}
   </div>
   <div class="cols">
-    ${panel('National ambitions', `<ul class="amb">${amb}</ul>`)}
+    ${W.scn && !W.scn.end ? panel(trialName(W), `<ul class="amb">${goalRows(W)}</ul>`, { aside: `<small>${roundsToGo(W)} rounds left</small>` }) : panel('National ambitions', `<ul class="amb">${amb}</ul>`)}
     ${panel('Balance of power', `<div class="rank">${near.map((x) => `<div class="${x.id === c.id ? 'self' : ''}"><b>${R.indexOf(x) + 1}</b>${cname(W, x.id)}<div class="bar"><i style="width:${(x.v / R[0].v) * 100}%"></i></div><span>${num(x.v, 1)}</span></div>`).join('')}</div>`)}
     ${panel('What moves growth', factors(growthFactors(W, c), { unit: '', d: 2 }), { aside: `<small>target ${pct(sum(growthFactors(W, c), (x) => x.v), 1, true)}</small>` })}
     ${panel('What moves approval', factors(approvalFactors(W, c).filter((x) => x.label !== 'Baseline')), { aside: `<small>target ${pct(sum(approvalFactors(W, c), (x) => x.v), 0)}</small>` })}
@@ -120,14 +122,14 @@ export function industry() {
 /* ---------- energy ---------- */
 export function energy() {
   const W = S.W, c = me(), e = c.en, list = contracts(W, c.id);
-  const mix = Object.entries(ENERGY).map(([k, [label, color]]) => ({ label, color, v: k === 'imp' ? e.imp + e.spot : e.out[k] || 0 }));
+  const mix = Object.entries(ENERGY).map(([k, [label, color]]) => ({ label, color, v: k === 'imp' ? e.imp + e.spot : e.out[k] || 0 })).filter((x) => x.label !== 'Fusion' || x.v > 0);
   return `<div class="kpis">${stat('Demand', `${num(e.demand, e.demand < 10 ? 2 : 0)} TWh`, 'a year')}${stat('Reserve margin', pct(e.margin, 0), e.margin < 5 ? 'Too thin for comfort' : 'Spare maximum output', { cls: e.margin < 4 ? 'neg' : '' })}${stat('Shortage', pct(e.shortage), e.shortage ? 'Blackouts slow the economy' : 'Supply is secure', { cls: e.shortage ? 'neg' : '' })}${stat('Power price', `$${num(e.price, 0)}`, `per MWh, $${num(c.base.enPrice, 0)} at the start`)}${stat('Clean share', pct(e.clean, 0), 'of own generation')}${stat('Independence', pct(enIndependence(c), 0), 'of demand met at home')}</div>
   <div class="cols">${panel('Where the power comes from', mixbar(mix, (v) => `${num(v, 1)} TWh`))}
   ${panel('Plants', `<div class="scroll"><table class="tbl"><thead><tr><th>Source</th><th>Capacity</th><th>Output</th><th>Cost</th></tr></thead><tbody>${Object.entries(SOURCES).filter(([k]) => k !== 'battery').map(([k, s]) => `<tr><td>${s.name}</td><td>${num(e.cap[k], e.cap[k] < 10 ? 1 : 0)} GW</td><td>${num(e.out[k] || 0, 1)} TWh</td><td>$${num(s.cost * (k === 'fossil' ? W.fuelIdx : 1), 0)}</td></tr>`).join('')}<tr><td>Battery storage</td><td>${num(e.stor, 1)} GWh</td><td>steadies wind and solar</td><td></td></tr></tbody></table></div><p class="note">Maximum yearly output ${num(maxOutput(c), 0)} TWh. ${e.curtailed > e.demand * 0.005 ? `${num(e.curtailed, 1)} TWh of wind and solar power is wasted for lack of storage.` : 'Wind and solar output is fully used.'} World fuel price index ${num(W.fuelIdx * 100, 0)}.</p>`)}
   ${panel('Electricity trade', `${list.length ? `<ul class="contracts">${list.map((t) => { const sell = t.a === c.id, o = sell ? t.b : t.a; return `<li><div><b>${sell ? 'Export to' : 'Import from'} ${esc(W.c[o].name)}</b><span>${num(t.twh, 1)} TWh at $${t.price}</span></div><small>${money((t.twh * t.price) / 1000)} a year until ${dateStr(W, t.end)}</small>${btn('End early', 'endtreaty', { uid: t.uid }, { cls: 'link' })}</li>`; }).join('')}</ul>` : empty('No contracts are active.')}<p class="note">${e.spot > 0.01 ? `You also buy ${num(e.spot, 1)} TWh on the spot market at $${num(e.spotPrice, 0)}.` : `You could export up to ${num(exportable(c), 1)} TWh a year.`}</p>${btn('Negotiate a contract', 'energy-open', {}, { icon: 'energy', off: !alive(W).some((x) => x !== c.id && canLink(c.id, x)) })}`)}
   ${panel('Under construction', projectList('energy'))}</div>
   <h3 class="sec">Build capacity</h3>${buildGrid('energy')}
-  <div class="charts">${line('Energy supply by source', Object.entries(ENERGY).map(([k, [name, color]]) => [name, (r) => r.en?.[k] || 0, color]), (v) => num(v, v < 10 ? 1 : 0), { stack: true, note: 'TWh a year' })}${line('Power price', [['$ per MWh', 'price']], (v) => `$${num(v, 0)}`)}</div>`;
+  <div class="charts">${line('Energy supply by source', Object.entries(ENERGY).filter(([k]) => k !== 'fusion' || W.hist.some((r) => r.en?.fusion > 0)).map(([k, [name, color]]) => [name, (r) => r.en?.[k] || 0, color]), (v) => num(v, v < 10 ? 1 : 0), { stack: true, note: 'TWh a year' })}${line('Power price', [['$ per MWh', 'price']], (v) => `$${num(v, 0)}`)}</div>`;
 }
 
 /* ---------- population ---------- */

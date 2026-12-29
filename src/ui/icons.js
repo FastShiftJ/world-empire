@@ -1,5 +1,10 @@
 /** Line icons drawn for this game (24 × 24, stroke inherits text colour). */
 const P = {
+  research: '<path d="M9.5 3h5M10.5 3v6L5 18.5A1.7 1.7 0 0 0 6.5 21h11a1.7 1.7 0 0 0 1.5-2.5L13.5 9V3"/><path d="M7.6 15h8.8"/>',
+  chip: '<path d="M7 7h10v10H7z"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/>',
+  trophy: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM12 14v4M8 20h8"/><path d="M7 6H4c0 3 1 4.5 3.4 4.8M17 6h3c0 3-1 4.5-3.4 4.8"/>',
+  star: '<path d="m12 3.5 2.6 5.5 6 .8-4.4 4.2 1.1 6L12 17.1 6.700 20l1.1-6L3.4 9.800l6-.8z"/>', lock: '<path d="M6 11h12v9H6z"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>',
+  sound: '<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z"/><path d="M15 9.5c1.3 1.500 1.3 3.5 0 5M17.5 7c2.8 3 2.8 7 0 10"/>', calendar: '<path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/>',
   map: '<path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/>',
   dashboard: '<path d="M4 13a8 8 0 1 1 16 0"/><path d="m12 13 4-4"/><path d="M4 17h16"/>',
   economy: '<path d="M4 20V10M10 20V4M16 20v-8M21 20H3"/>',

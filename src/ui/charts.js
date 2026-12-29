@@ -2,7 +2,7 @@
 import { esc, clamp } from '../core/util.js';
 import { H, T as text } from '../i18n/index.js';
 export const SERIES = ['#e76624', '#338ced', '#d28e05', '#9887ef', '#00a888'];
-export const ENERGY = { fossil: ['Fossil fuels', '#8a8f96'], nuclear: ['Nuclear', '#9887ef'], hydro: ['Hydro', '#338ced'], wind: ['Wind', '#00a888'], solar: ['Solar', '#d28e05'], imp: ['Imports', '#e76624'] };
+export const ENERGY = { fossil: ['Fossil fuels', '#8a8f96'], nuclear: ['Nuclear', '#9887ef'], hydro: ['Hydro', '#338ced'], wind: ['Wind', '#00a888'], solar: ['Solar', '#d28e05'], fusion: ['Fusion', '#e24d8b'], imp: ['Imports', '#e76624'] };
 const specs = new Map();
 let n = 0;
 const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver((es) => es.forEach((e) => draw(e.target))) : null;
